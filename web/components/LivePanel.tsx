@@ -6,9 +6,14 @@ import { PLATFORMS, type Platform } from '@/lib/live/destinations';
 import { clockOffset } from '@/lib/live/timeline';
 import { plainSub, type LyricView, type ViewLines } from '@/lib/lyric-view';
 import { creatorLabel } from '@/lib/display';
+import { AvatarDriver, LevelMeter } from '@/lib/avatar/driver';
+import { DEFAULT_LOOK, isLook, type AvatarLook } from '@/lib/avatar/draw';
+import type { FaceTracker } from '@/lib/avatar/face';
+import AvatarPicker from './AvatarPicker';
 import { useI18n } from './I18nProvider';
 
-type SongMeta = { id: string; title: string; creatorName: string };
+type SongMeta = { id: string; title: string; creatorName: string; melody?: { t: number; d: number }[] };
+const AVATAR_KEY = 'cy:avatar';
 type Props = { engine: KaraokeEngine | null; view: LyricView; lines: ViewLines; song: SongMeta };
 type Session = { id: string; controlToken: string };
 const SESSION_KEY = 'cy:live';
@@ -140,6 +145,34 @@ function StreamSection({ engine, song, lines }: Props) {
   const run = useRef<{ stop: () => void } | null>(null);
   const frame = useRef({ song, lines, t });
   frame.current = { song, lines, t };
+  // character instead of the singer's face (opt-in; settings stay in this browser)
+  const [avatarOn, setAvatarOn] = useState(false);
+  const [look, setLook] = useState<AvatarLook>(DEFAULT_LOOK);
+  const [drive, setDrive] = useState<'voice' | 'camera'>('voice');
+  const [camState, setCamStateRaw] = useState<'off' | 'starting' | 'on' | 'noface'>('off');
+  const camRef = useRef(camState);
+  const setCamState = (v: typeof camState) => { if (camRef.current !== v) { camRef.current = v; setCamStateRaw(v) } };
+  const avatarRef = useRef({ on: avatarOn, look });
+  avatarRef.current = { on: avatarOn, look };
+  const driver = useRef(new AvatarDriver());
+  const face = useRef<FaceTracker | null>(null);
+  const meter = useRef<LevelMeter | null>(null);
+  useEffect(() => {
+    try { const s = JSON.parse(localStorage.getItem(AVATAR_KEY) ?? 'null'); if (s) { setAvatarOn(!!s.on); if (isLook(s.look)) setLook(s.look); if (s.drive === 'voice') setDrive('voice') } } catch { /* private mode */ }
+  }, []);
+  useEffect(() => { try { localStorage.setItem(AVATAR_KEY, JSON.stringify({ on: avatarOn, look, drive: 'voice' })) } catch { /* ok */ } }, [avatarOn, look]);
+  // Camera tracking runs only while chosen; never remembered as on, so it always needs a fresh click.
+  useEffect(() => {
+    if (!(avatarOn && drive === 'camera')) { face.current?.stop(); face.current = null; setCamState('off'); return }
+    let cancelled = false;
+    setCamState('starting');
+    import('@/lib/avatar/face').then(m => m.startFaceTracker()).then(ft => {
+      if (cancelled) { ft.stop(); return }
+      face.current = ft; setCamState('on');
+    }).catch(() => { if (!cancelled) { setErr(t('avatar.cameraFail')); setDrive('voice') } });
+    return () => { cancelled = true; face.current?.stop(); face.current = null };
+  }, [avatarOn, drive, t]);
+  useEffect(() => () => { face.current?.stop(); meter.current?.dispose() }, []);
 
   useEffect(() => () => run.current?.stop(), []);
 
@@ -150,7 +183,15 @@ function StreamSection({ engine, song, lines }: Props) {
       brand: tt('brand'), live: tt('live.badge'), intro: n => tt('player.intro', { n }),
       meta: `${creatorLabel(s.creatorName).name} · ${tt('player.key')} ${key > 0 ? `+${key}` : key}`,
     };
-    drawFrame(ctx, RES.w, RES.h, { title: s.title, lyrics: l.lyrics, t: engine?.position() ?? 0, live, labels, sub: plainSub(l), pron: l.pron });
+    const av = avatarRef.current;
+    let avatar = null;
+    if (av.on) {
+      const fs = face.current?.read() ?? null;
+      if (face.current) setCamState(fs ? 'on' : 'noface');
+      const pose = driver.current.update(performance.now(), engine?.playing ? engine.position() : null, { face: fs, level: meter.current ? meter.current.rms() : null, notes: s.melody });
+      avatar = { look: av.look, pose };
+    }
+    drawFrame(ctx, RES.w, RES.h, { title: s.title, lyrics: l.lyrics, t: engine?.position() ?? 0, live, labels, sub: plainSub(l), pron: l.pron, avatar });
   };
 
   // Live preview of the stream picture (also the canvas we capture).
@@ -183,6 +224,7 @@ function StreamSection({ engine, song, lines }: Props) {
       worker?.terminate(); worker = null;
       if (rec && rec.state !== 'inactive') rec.stop();
       audio?.dispose(); audio = null;
+      meter.current?.dispose(); meter.current = null;
       if (ws && ws.readyState <= 1) ws.close();
       run.current = null;
       setState('idle');
@@ -198,6 +240,10 @@ function StreamSection({ engine, song, lines }: Props) {
       if (mic) {
         try { micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }) }
         catch { throw new Error(t('live.stream.micBlocked')) }
+      }
+      // the character's mouth follows a separate echo-cancelled copy of the mic, so the backing track doesn't move it
+      if (avatarRef.current.on && mic) {
+        try { meter.current = new LevelMeter(engine.audioContext(), await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } })) } catch { /* falls back to the melody */ }
       }
       audio = engine.captureStream({ mic: micStream, micLatencyS: micLatency / 1000 });
 
@@ -245,6 +291,26 @@ function StreamSection({ engine, song, lines }: Props) {
       <h3>{t('live.stream.title')}</h3>
       <p className="note">{t('live.stream.lede')}</p>
       <canvas ref={canvasRef} width={RES.w} height={RES.h} style={{ width: '100%', maxWidth: 640, aspectRatio: '16 / 9', borderRadius: 10, border: '1px solid var(--line)' }} aria-label={t('live.stream.preview')} />
+      <div className="avatar-box">
+        <button type="button" className="switch" aria-pressed={avatarOn} onClick={() => setAvatarOn(!avatarOn)} disabled={state !== 'idle'}>
+          <span className="dot" aria-hidden="true" />{t('avatar.toggle')}
+        </button>
+        <p className="note">{t('avatar.lede')}</p>
+        {avatarOn && (
+          <>
+            <AvatarPicker look={look} onChange={setLook} disabled={state !== 'idle'} />
+            <div className="stack" role="radiogroup" aria-label={t('avatar.drive')} style={{ gap: 6 }}>
+              <label className="radio"><input type="radio" checked={drive === 'voice'} onChange={() => setDrive('voice')} disabled={state !== 'idle'} />
+                <span><b>{t('avatar.drive.voice')}</b><small>{t('avatar.drive.voiceHelp')}</small></span></label>
+              <label className="radio"><input type="radio" checked={drive === 'camera'} onChange={() => setDrive('camera')} disabled={state !== 'idle'} />
+                <span><b>{t('avatar.drive.camera')}</b><small>{t('avatar.drive.cameraHelp')}</small></span></label>
+            </div>
+            {drive === 'camera' && camState === 'starting' && <p className="note" role="status">{t('avatar.cameraStarting')}</p>}
+            {drive === 'camera' && camState === 'noface' && <p className="note" role="status">{t('avatar.noFace')}</p>}
+            {drive === 'camera' && camState === 'on' && <p className="ok" role="status">{t('avatar.cameraOn')}</p>}
+          </>
+        )}
+      </div>
       <div className="stack" style={{ gap: 8 }}>
         {(Object.keys(PLATFORMS) as Platform[]).map(p => (
           <div key={p} className="stack" style={{ gap: 4 }}>

@@ -226,3 +226,13 @@ ruby rt { font-size: .5em; color: var(--muted); font-family: var(--body); font-w
 .coach-rec { font-weight: 500; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .countin { letter-spacing: .3em }
 @media (max-width: 520px) { .pitch-roll { height: 120px } .vol input[type="range"] { width: 90px } }
+
+/* avatar (character instead of the singer's face) */
+.avatar-box { display: grid; gap: 10px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px }
+.avatar-picker { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0 }
+.avatar-kind { display: grid; justify-items: center; gap: 2px; padding: 6px 10px }
+.avatar-kind canvas { width: 64px; height: 64px; border-radius: 10px; background: #163A2B }
+.avatar-kind[aria-checked="true"], .avatar-picker button[aria-checked="true"] { border-color: var(--pine); background: var(--pine-soft); color: var(--pine); font-weight: 700 }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.swatch { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--line) }
+.swatch[aria-checked="true"] { outline: 3px solid var(--gold); outline-offset: 1px }

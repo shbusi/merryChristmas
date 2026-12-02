@@ -11,10 +11,12 @@
     "media:demo": "python3 scripts/render_demo_mr.py && node --experimental-strip-types --no-warnings scripts/make_keys.ts && npm run content:sync",
     "media:upload-r2": "node --env-file-if-exists=.env.local scripts/upload-r2.mjs",
     "relay": "node --experimental-strip-types --no-warnings relay/server.ts",
-    "content:sync": "node --experimental-strip-types --no-warnings scripts/sync_tracks.ts"
+    "content:sync": "node --experimental-strip-types --no-warnings scripts/sync_tracks.ts",
+    "assets:avatar": "node scripts/fetch-avatar-assets.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1183.0",
+    "@mediapipe/tasks-vision": "^0.10.35",
     "next": "^15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

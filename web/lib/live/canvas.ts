@@ -1,6 +1,7 @@
 // Karaoke frame renderer for live streams (1280×720 canvas, karaoke-style colour wipe).
 import { stripRuby } from '../i18n/ruby.ts';
 import { lineAt, type LyricLine } from '../lyrics.ts';
+import { drawAvatar, type AvatarLook, type AvatarPose } from '../avatar/draw.ts';
 
 /** How far the wipe has progressed through a line: syllable index + fraction inside it. */
 export function wipe(line: LyricLine, t: number): { idx: number; frac: number } {
@@ -24,6 +25,7 @@ export type FrameLabels = { brand: string; live: string; intro: (n: number) => s
 export type FrameInfo = {
   title: string; lyrics: LyricLine[]; t: number; live: boolean; labels: FrameLabels;
   sub?: (string | null)[]; pron?: (string | null)[]; // per line, already plain text
+  avatar?: { look: AvatarLook; pose: AvatarPose } | null; // character instead of the singer's face
 };
 
 const COLORS = { bg1: '#0E1F18', bg2: '#163A2B', ink: '#F4F1E6', dim: 'rgba(244,241,230,0.45)', soft: 'rgba(244,241,230,0.78)', gold: '#F2C14E', pine: '#7FD1A8' };
@@ -106,24 +108,31 @@ export function drawFrame(ctx: CanvasRenderingContext2D, w: number, h: number, f
     ctx.fillText(f.labels.live, w * 0.95, h * 0.1);
   }
 
+  // with a character, it stands on the left and the lyrics move right
+  if (f.avatar) {
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.beginPath(); ctx.ellipse(w * 0.18, h * 0.93, w * 0.13, h * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+    drawAvatar(ctx, w * 0.18, h * 0.48, h * 0.36, f.avatar.look, f.avatar.pose);
+  }
+  const cx = f.avatar ? w * 0.62 : w / 2;
   const li = lineAt(f.lyrics, f.t);
   const first = f.lyrics[0];
-  const maxW = w * 0.88;
+  const maxW = f.avatar ? w * 0.66 : w * 0.88;
   const extras = (i: number, y: number, size: number) => {
     let yy = y + size * 0.85;
     const pr = f.pron?.[i];
-    if (pr) { drawSmall(ctx, pr, w / 2, yy, maxW, Math.round(size * 0.42), COLORS.soft, true); yy += size * 0.55 }
+    if (pr) { drawSmall(ctx, pr, cx, yy, maxW, Math.round(size * 0.42), COLORS.soft, true); yy += size * 0.55 }
     const sb = f.sub?.[i];
-    if (sb) drawSmall(ctx, sb, w / 2, yy, maxW, Math.round(size * 0.48), COLORS.pine);
+    if (sb) drawSmall(ctx, sb, cx, yy, maxW, Math.round(size * 0.48), COLORS.pine);
   };
   if (li < 0 && first) {
     const left = Math.ceil(first.start - f.t);
     ctx.textAlign = 'center';
     ctx.fillStyle = COLORS.gold;
     ctx.font = `700 ${Math.round(h * 0.05)}px ${DISPLAY}`;
-    ctx.fillText(left > 0 ? f.labels.intro(left) : '', w / 2, h * 0.42);
+    ctx.fillText(left > 0 ? f.labels.intro(left) : '', cx, h * 0.42);
     const size = Math.round(h * 0.075);
-    drawLine(ctx, first, f.t, w / 2, h * 0.58, maxW, size, false);
+    drawLine(ctx, first, f.t, cx, h * 0.58, maxW, size, false);
     extras(0, h * 0.58, size);
     return;
   }
@@ -133,13 +142,13 @@ export function drawFrame(ctx: CanvasRenderingContext2D, w: number, h: number, f
   const hasExtras = !!(f.sub?.some(Boolean) || f.pron?.some(Boolean));
   const size = Math.round(h * (hasExtras ? 0.075 : 0.085));
   if (cur && !curDone) {
-    drawLine(ctx, cur, f.t, w / 2, h * 0.5, maxW, size, true);
+    drawLine(ctx, cur, f.t, cx, h * 0.5, maxW, size, true);
     extras(li, h * 0.5, size);
   }
   if (next) {
     const y = curDone ? h * 0.5 : h * (hasExtras ? 0.8 : 0.72);
     const active = !!curDone && f.t >= next.start - 0.01;
-    drawLine(ctx, next, f.t, w / 2, y, maxW, curDone ? size : Math.round(size * 0.8), active);
+    drawLine(ctx, next, f.t, cx, y, maxW, curDone ? size : Math.round(size * 0.8), active);
     if (curDone) extras(li + 1, y, size);
   }
 }

@@ -382,7 +382,7 @@ export default function Player({ song }: Props) {
       </details>
       {error && <p className="err" role="alert">{error}</p>}
     </div>
-    <LivePanel engine={eng} view={view} lines={lines} song={{ id: song.id, title: song.title, creatorName: song.creatorName }} />
+    <LivePanel engine={eng} view={view} lines={lines} song={{ id: song.id, title: song.title, creatorName: song.creatorName, melody: song.melody }} />
     </>
   );
 }
