@@ -17,6 +17,7 @@
   --line: #2A3A32; --danger: #E2806F; --ok: #6FCB95; --on-pine: #0E1612; color-scheme: dark }
 
 * { box-sizing: border-box }
+[hidden] { display: none !important }
 html, body { margin: 0 }
 body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6 }
 a { color: var(--pine) }
