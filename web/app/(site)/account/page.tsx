@@ -36,13 +36,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <h2>{t('account.church')}</h2>
         {church ? (
           <>
-            <p><b>{church.name}</b> · {church.ownerId === user.id ? t('account.church.owner') : t('account.church.member')} · {t('account.church.members', { n: church.memberIds.length })}</p>
+            <p><Link href={`/c/${church.id}`}><b>{church.name}</b></Link> · {church.ownerId === user.id ? t('account.church.owner') : t('account.church.member')} · {t('account.church.members', { n: church.memberIds.length })}</p>
             {church.ownerId === user.id && (
               <div className="stack" style={{ gap: 4 }}>
                 <span className="eyebrow">{t('account.church.inviteLink')}</span>
                 <CopyLine value={`${config.appUrl}/account?join=${church.inviteCode}`} label={t('account.church.inviteLink')} />
               </div>
             )}
+            <p><Link href={`/c/${church.id}`}>{t('account.church.channel')} →</Link></p>
             <p className="note">{hasChurchPlan(user) ? t('account.church.planOn') : <>{t('account.church.planOff')} <Link href="/pricing">{t('nav.pricing')} →</Link></>}</p>
           </>
         ) : <ChurchForms joinCode={join} />}

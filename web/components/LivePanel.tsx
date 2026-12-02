@@ -155,6 +155,13 @@ function StreamSection({ engine, song, lines, sess, host }: Props & { sess: Sess
   const [roomVis, setRoomVis] = useState<'public' | 'invite'>('public');
   const [room, setRoom] = useState<{ id: string; inviteKey: string | null } | null>(null);
   const [copiedWatch, setCopiedWatch] = useState(false);
+  // scheduled rooms of my church: start one of those instead of a new room
+  const [mine, setMine] = useState<{ id: string; title: string; scheduledAt: string; inviteKey: string | null }[]>([]);
+  const [attachId, setAttachId] = useState('');
+  useEffect(() => {
+    if (!roomOn || !host.signedIn) return;
+    fetch('/api/rooms/mine').then(r => (r.ok ? r.json() : [])).then(setMine).catch(() => {});
+  }, [roomOn, host.signedIn]);
   const [micLatency, setMicLatency] = useState(40);
   const [state, setState] = useState<'idle' | 'connecting' | 'live' | 'stopping'>('idle');
   const [status, setStatus] = useState('');
@@ -258,7 +265,9 @@ function StreamSection({ engine, song, lines, sess, host }: Props & { sess: Sess
         const se = await sess.ensure();
         if (!se) throw new Error(t('live.obs.createFail'));
         ctl = se.controlToken;
-        const rr = await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${se.controlToken}` }, body: JSON.stringify({ title: roomTitle.trim() || song.title, visibility: roomVis, sessionId: se.id }) });
+        const rr = attachId
+          ? await fetch(`/api/rooms/${attachId}/attach`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${se.controlToken}` }, body: JSON.stringify({ sessionId: se.id }) })
+          : await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${se.controlToken}` }, body: JSON.stringify({ title: roomTitle.trim() || song.title, visibility: roomVis, sessionId: se.id }) });
         const rj = await rr.json();
         if (!rr.ok) throw new Error(rj.error);
         roomId = rj.id;
@@ -350,11 +359,21 @@ function StreamSection({ engine, song, lines, sess, host }: Props & { sess: Sess
         <p className="note">{t('room.lede')}</p>
         {roomOn && (
           <div className="stack" style={{ gap: 8 }}>
+            {mine.length > 0 && (
+              <label htmlFor="roomPick">{t('room.pick')}
+                <select id="roomPick" value={attachId} onChange={e => setAttachId(e.target.value)} disabled={state !== 'idle'}>
+                  <option value="">{t('room.pickNew')}</option>
+                  {mine.map(r => <option key={r.id} value={r.id}>{new Date(r.scheduledAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · {r.title}</option>)}
+                </select>
+              </label>
+            )}
+            {!attachId && <>
             <label htmlFor="roomTitle">{t('room.title')}<input id="roomTitle" value={roomTitle} onChange={e => setRoomTitle(e.target.value)} placeholder={song.title} disabled={state !== 'idle'} maxLength={100} /></label>
             <div className="row" role="radiogroup" aria-label={t('room.visibility')}>
               <label className="radio" style={{ flex: '1 1 200px' }}><input type="radio" checked={roomVis === 'public'} onChange={() => setRoomVis('public')} disabled={state !== 'idle'} /><span><b>{t('room.public')}</b><small>{t('room.publicHelp')}</small></span></label>
               <label className="radio" style={{ flex: '1 1 200px' }}><input type="radio" checked={roomVis === 'invite'} onChange={() => setRoomVis('invite')} disabled={state !== 'idle'} /><span><b>{t('room.invite')}</b><small>{t('room.inviteHelp')}</small></span></label>
             </div>
+            </>}
             {room && (() => {
               const url = `${window.location.origin}/watch/${room.id}${room.inviteKey ? `?k=${room.inviteKey}` : ''}`;
               return (

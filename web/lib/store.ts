@@ -39,6 +39,7 @@ export type User = {
   name: string;
   creatorId?: string;          // the creator profile this account owns
   churchId?: string;           // church the user belongs to
+  banned?: boolean;            // platform ban (operators): no chat, uploads or hosting
   createdAt: string;
 };
 export type Church = { id: string; name: string; ownerId: string; inviteCode: string; memberIds: string[]; createdAt: string };
@@ -63,13 +64,26 @@ export type Subscription = {
   ownerId?: string;
   createdAt: string;
 };
+export type ChatMsg = {
+  id: string; userId: string; name: string; text: string; at: number;
+  hidden?: 'host' | 'reports' | 'admin';   // hidden messages stay for the record but aren't shown
+  reports: string[];                         // reporter user ids
+};
+export type Reaction = 'amen' | 'hallelujah' | 'heart' | 'peace';
+export type Report = { id: string; roomId: string; msgId: string; reporterId: string; reason: string; at: number; status: 'open' | 'dismissed' | 'removed' };
 export type Room = {
   id: string;
   title: string;
   hostUserId?: string;          // who opened it (signed-in users)
+  churchId?: string;            // shown on the church's channel page
+  scheduledAt?: string;         // planned start (ISO), for scheduled rooms
+  chat?: ChatMsg[];
+  reactions?: Partial<Record<Reaction, number>>;
+  mutedUserIds?: string[];      // can't chat in this room
+  chatMode?: 'open' | 'slow' | 'off';
   visibility: 'public' | 'invite';
   inviteKey?: string;          // required to watch an invite-only room
-  sessionId: string;           // live session that drives lyrics (control token = the session's)
+  sessionId: string;           // live session that drives lyrics ('' until a scheduled room goes live)
   status: 'ready' | 'live' | 'ended';
   provider: 'local' | 'cloudflare';
   cf?: { uid: string; rtmps: string; key: string; playback: string };
@@ -79,6 +93,7 @@ export type Room = {
   endedAt?: string;
 };
 type DB = {
+  reports: Report[];
   users: User[];
   churches: Church[];
   authSessions: AuthSession[];
@@ -93,7 +108,7 @@ type DB = {
 
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
 const FILE = path.join(DATA_DIR, 'db.json');
-const empty = (): DB => ({ users: [], churches: [], authSessions: [], loginTokens: [], rooms: [], songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
+const empty = (): DB => ({ reports: [], users: [], churches: [], authSessions: [], loginTokens: [], rooms: [], songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
 
 let cache: DB | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -206,7 +221,7 @@ export const upsertUserByEmail = (email: string, name?: string) => mutate(db => 
   if (!u) { u = { id: newId('u'), email: e, name: (name || e.split('@')[0]).slice(0, 60), createdAt: new Date().toISOString() }; db.users.push(u) }
   return u;
 });
-export const patchUser = (id: string, patch: Partial<Pick<User, 'name' | 'creatorId' | 'churchId'>>) => mutate(db => {
+export const patchUser = (id: string, patch: Partial<Pick<User, 'name' | 'creatorId' | 'churchId' | 'banned'>>) => mutate(db => {
   const u = db.users.find(x => x.id === id);
   if (!u) throw new Error('user not found');
   Object.assign(u, patch);
@@ -276,6 +291,40 @@ export const appendRoomHistory = (sessionId: string, state: LiveState) => {
   });
 };
 
+// chat & moderation
+export const addChat = (roomId: string, m: ChatMsg) => mutate(db => {
+  const r = db.rooms.find(x => x.id === roomId);
+  if (!r) throw new Error('room not found');
+  (r.chat ||= []).push(m);
+  if (r.chat.length > 5000) r.chat.splice(0, r.chat.length - 5000);
+  return m;
+});
+export const hideChat = (roomId: string, msgId: string, why: NonNullable<ChatMsg['hidden']> | null) => mutate(db => {
+  const m = db.rooms.find(x => x.id === roomId)?.chat?.find(x => x.id === msgId);
+  if (!m) return null;
+  if (why) m.hidden = why; else delete m.hidden;
+  return m;
+});
+/** Record a report once per reporter; returns the message and its report count. */
+export const reportChat = (roomId: string, msgId: string, reporterId: string, reason: string) => mutate(db => {
+  const m = db.rooms.find(x => x.id === roomId)?.chat?.find(x => x.id === msgId);
+  if (!m) return null;
+  if (!m.reports.includes(reporterId)) {
+    m.reports.push(reporterId);
+    db.reports.push({ id: newId('rp'), roomId, msgId, reporterId, reason: reason.slice(0, 200), at: Date.now(), status: 'open' });
+  }
+  return m;
+});
+export const listReports = (status?: Report['status']) => load().reports.filter(r => !status || r.status === status);
+export const setReportsStatus = (msgId: string, status: Report['status']) => mutate(db => { for (const r of db.reports) if (r.msgId === msgId) r.status = status });
+export const addReaction = (roomId: string, kind: Reaction) => mutate(db => {
+  const r = db.rooms.find(x => x.id === roomId);
+  if (!r) return 0;
+  r.reactions ||= {};
+  r.reactions[kind] = (r.reactions[kind] ?? 0) + 1;
+  return r.reactions[kind]!;
+});
+
 // subscriptions
 export const upsertSubscription = (s: Omit<Subscription, 'id' | 'createdAt'>) => mutate(db => {
   const ex = db.subscriptions.find(x => x.provider === s.provider && x.externalId === s.externalId);
@@ -285,3 +334,5 @@ export const upsertSubscription = (s: Omit<Subscription, 'id' | 'createdAt'>) =>
   return sub;
 });
 export const listSubscriptions = () => [...load().subscriptions];
+export const deleteRoom = (id: string) => mutate(db => { db.rooms = db.rooms.filter(r => r.id !== id) });
+export const churchMemberCount = (churchId: string) => load().users.filter(u => u.churchId === churchId).length;

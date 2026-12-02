@@ -22,5 +22,15 @@ export function publicRoom(room: Room) {
   return {
     id: room.id, title: room.title, visibility: room.visibility, status: room.status, sessionId: room.sessionId,
     provider: room.provider, playback: playbackUrl(room), history: room.history, startedAt: room.startedAt, endedAt: room.endedAt,
+    scheduledAt: room.scheduledAt, churchId: room.churchId, chatMode: room.chatMode ?? 'open',
   };
 }
+
+/** Who may moderate a room: its host, the owner of its church, or an operator. */
+export function canModerate(room: Room, user: { id: string; email: string } | null, isAdmin: boolean, churchOwnerId?: string): boolean {
+  if (!user) return false;
+  return isAdmin || room.hostUserId === user.id || (!!churchOwnerId && churchOwnerId === user.id);
+}
+
+/** Chat as a viewer may see it (hidden messages and reporter ids removed). */
+export const visibleChat = (room: Room, limit = 200) => (room.chat ?? []).filter(m => !m.hidden).slice(-limit).map(({ reports: _r, ...m }) => m);

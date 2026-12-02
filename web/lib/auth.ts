@@ -72,7 +72,7 @@ export function hasChurchPlan(u: User | null): boolean {
   if (!u?.churchId || !getChurch(u.churchId)) return false;
   return activeSubscriptionsFor('church', u.churchId).some(s => s.plan === 'church');
 }
-export const canHost = (u: User | null) => !!u && (hasChurchPlan(u) || demoMode());
+export const canHost = (u: User | null) => !!u && !u.banned && (hasChurchPlan(u) || demoMode());
 
 /** Who a new subscription belongs to: church plans → my church, personal → me. null = need a church first. */
 export function subscriptionOwner(u: User, plan: 'personal' | 'church'): { ownerType: 'user' | 'church'; ownerId: string } | null {

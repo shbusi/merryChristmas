@@ -4,7 +4,9 @@ import Watch from '@/components/Watch';
 import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { getI18n } from '@/lib/i18n/server';
 import { canWatch, publicRoom } from '@/lib/live/rooms';
-import { getRoom } from '@/lib/store';
+import { currentUser, isAdminUser } from '@/lib/auth';
+import { canModerate } from '@/lib/live/rooms';
+import { getChurch, getRoom } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +31,10 @@ export default async function WatchPage({ params, searchParams }: { params: Prom
       </div>
     );
   }
-  return <Watch room={publicRoom(room)} inviteKey={room.visibility === 'invite' ? k ?? null : null}
+  const user = await currentUser();
+  const church = room.churchId ? getChurch(room.churchId) : undefined;
+  const viewer = { signedIn: !!user, userId: user?.id ?? null, isMod: canModerate(room, user, isAdminUser(user), church?.ownerId) };
+  return <Watch room={publicRoom(room)} inviteKey={room.visibility === 'invite' ? k ?? null : null} viewer={viewer}
+    church={church ? { id: church.id, name: church.name } : null}
     payments={{ stripe: stripeEnabled(), paypalClientId: paypalEnabled() ? config.paypal.clientId! : null }} />;
 }

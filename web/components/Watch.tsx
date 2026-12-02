@@ -3,6 +3,7 @@
 // (not the leader's real time), in the viewer's own language, with pronunciation, pitch guide,
 // gifts to the song's creator, and song chapters for replays.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import Hls from 'hls.js';
 import { creatorLabel } from '@/lib/display';
 import { LOCALE_NAMES, isLocale } from '@/lib/i18n/locales';
@@ -16,15 +17,16 @@ import { subOptions, titleIn, type LyricTrack } from '@/lib/tracks';
 import PitchRoll from './PitchRoll';
 import RubyText from './RubyText';
 import TipPanel from './TipPanel';
+import RoomChat, { type Viewer } from './RoomChat';
 import { useI18n } from './I18nProvider';
 
-type RoomInfo = { id: string; title: string; status: 'ready' | 'live' | 'ended'; sessionId: string; playback: string; history: LiveState[]; startedAt?: string };
+type RoomInfo = { id: string; title: string; status: 'ready' | 'live' | 'ended'; sessionId: string; playback: string; history: LiveState[]; startedAt?: string; scheduledAt?: string };
 type Song = { id: string; title: string; creatorName: string; lyrics: LyricLine[]; lang: string; titles?: Record<string, string>; tracks?: LyricTrack[]; melody?: Note[]; doPc?: number };
 
 const CAPTURE_LAG_MS = 500;  // browser canvas → encoder → relay before the frame is time-stamped
 const langName = (l: string) => (isLocale(l) ? LOCALE_NAMES[l] : l);
 
-export default function Watch({ room: initial, inviteKey, payments }: { room: RoomInfo; inviteKey: string | null; payments: { stripe: boolean; paypalClientId: string | null } }) {
+export default function Watch({ room: initial, inviteKey, payments, viewer, church }: { room: RoomInfo; inviteKey: string | null; payments: { stripe: boolean; paypalClientId: string | null }; viewer: Viewer; church: { id: string; name: string } | null }) {
   const { t, locale } = useI18n();
   const [room, setRoom] = useState(initial);
   const [song, setSong] = useState<Song | null>(null);
@@ -72,13 +74,13 @@ export default function Watch({ room: initial, inviteKey, payments }: { room: Ro
   // live state stream (keeps history current for late frames) + status polling
   useEffect(() => {
     if (room.status === 'ended') return;
-    const es = new EventSource(`/api/live/sessions/${room.sessionId}/events`);
-    es.addEventListener('state', ev => { history.current = addState(history.current, JSON.parse((ev as MessageEvent).data)) });
+    const es = room.sessionId ? new EventSource(`/api/live/sessions/${room.sessionId}/events`) : null; // scheduled rooms: no session yet
+    es?.addEventListener('state', ev => { history.current = addState(history.current, JSON.parse((ev as MessageEvent).data)) });
     const poll = setInterval(async () => {
-      const r = await fetch(`/api/rooms/${room.id}${inviteKey ? `?k=${inviteKey}` : ''}`);
-      if (r.ok) { const j = await r.json(); if (j.status !== room.status) setRoom(x => ({ ...x, status: j.status })) }
+      const r = await fetch(`/api/rooms/${room.id}${inviteKey ? `?k=${encodeURIComponent(inviteKey)}` : ''}`);
+      if (r.ok) { const j = await r.json(); if (j.status !== room.status || j.sessionId !== room.sessionId) setRoom(x => ({ ...x, status: j.status, sessionId: j.sessionId })) }
     }, 10000);
-    return () => { es.close(); clearInterval(poll) };
+    return () => { es?.close(); clearInterval(poll) };
   }, [room.id, room.sessionId, room.status, inviteKey]);
 
   /** Wall-clock time (server ms) of the frame on screen, from the HLS program-date-time. */
@@ -162,7 +164,7 @@ export default function Watch({ room: initial, inviteKey, payments }: { room: Ro
     <div className="watch">
       <div className="watch-main">
         <div className="watch-video">
-          {room.status === 'ready' ? <div className="watch-wait">{t('watch.waiting')}</div> : (
+          {room.status === 'ready' ? <div className="watch-wait">{room.scheduledAt ? <Countdown at={room.scheduledAt} /> : t('watch.waiting')}</div> : (
             <video ref={videoRef} autoPlay muted={muted} playsInline controls={room.status === 'ended'} aria-label={room.title} />
           )}
           {room.status === 'live' && <span className="live-badge">{t('live.badge')}</span>}
@@ -227,10 +229,28 @@ export default function Watch({ room: initial, inviteKey, payments }: { room: Ro
         <div className="panel">
           <span className={`pill ${room.status === 'live' ? '' : 'muted'}`}>{t(`watch.status.${room.status}`)}</span>
           <h2>{room.title}</h2>
+          {church && <p><Link href={`/c/${church.id}`}>{church.name}</Link></p>}
           <p className="note">{t('watch.lede')}</p>
         </div>
+        <RoomChat roomId={room.id} status={room.status} inviteKey={inviteKey} viewer={viewer} getWall={frameWall} />
         {song && <TipPanel songId={song.id} creatorName={song.creatorName} stripe={payments.stripe} paypalClientId={payments.paypalClientId} />}
       </div>
     </div>
+  );
+}
+
+/** "Starts in 2h 05m" for scheduled rooms; ticks every second. */
+export function Countdown({ at }: { at: string }) {
+  const { t, locale } = useI18n();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv) }, []);
+  const when = new Date(at);
+  const left = now == null ? null : Math.max(0, when.getTime() - now);
+  const h = left == null ? 0 : Math.floor(left / 3600_000), m = left == null ? 0 : Math.floor(left / 60_000) % 60, sec = left == null ? 0 : Math.floor(left / 1000) % 60;
+  return (
+    <span className="countdown">
+      <small>{when.toLocaleString(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small>
+      <b>{left == null ? '' : left === 0 ? t('watch.startingSoon') : t('watch.startsIn', { t: `${h > 0 ? `${h}:` : ''}${String(m).padStart(h > 0 ? 2 : 1, '0')}:${String(sec).padStart(2, '0')}` })}</b>
+    </span>
   );
 }

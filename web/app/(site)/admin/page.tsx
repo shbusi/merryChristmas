@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import AdminPanel from '@/components/AdminPanel';
+import ReportsQueue from '@/components/ReportsQueue';
 import { paypalEnabled, stripeEnabled } from '@/lib/config';
 import { getI18n } from '@/lib/i18n/server';
 import { monthOf } from '@/lib/store';
@@ -24,6 +25,7 @@ export default async function AdminPage() {
       <div style={{ maxWidth: 640 }}>
         <AdminPanel month={monthOf()} live={{ stripe: stripeEnabled(), paypal: paypalEnabled() }} />
       </div>
+      <div style={{ maxWidth: 760 }}><ReportsQueue /></div>
     </>
   );
 }
