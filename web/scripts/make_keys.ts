@@ -21,12 +21,17 @@ for (const id of fs.readdirSync(songsRoot)) {
   if (!fs.existsSync(seedFile)) continue;
   const seed: Seed = JSON.parse(fs.readFileSync(seedFile, 'utf8'));
   const t = Date.now();
-  const keys = await renderKeys(path.join(dir, 'mr_src.wav'), dir, 'mr');
-  await renderKeys(path.join(dir, 'guide_src.wav'), dir, 'guide');
-  // harmony parts: key 0 only; other keys/tempos are rendered on first request by the media route
-  for (const part of Object.keys(seed.parts ?? {})) {
-    const src = path.join(dir, `${part}_src.wav`);
-    if (fs.existsSync(src)) await renderKeys(src, dir, part, [0]);
+  // REGISTER_ONLY=1: refresh the catalog entry (lyrics, titles) without re-rendering audio that is already there
+  const have = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].filter(k => fs.existsSync(path.join(dir, `mr_k${k}.m4a`)));
+  let keys = have;
+  if (!process.env.REGISTER_ONLY || have.length < 13) {
+    keys = await renderKeys(path.join(dir, 'mr_src.wav'), dir, 'mr');
+    await renderKeys(path.join(dir, 'guide_src.wav'), dir, 'guide');
+    // harmony parts: key 0 only; other keys/tempos are rendered on first request by the media route
+    for (const part of Object.keys(seed.parts ?? {})) {
+      const src = path.join(dir, `${part}_src.wav`);
+      if (fs.existsSync(src)) await renderKeys(src, dir, part, [0]);
+    }
   }
   let creator = db.creators.find((c: { name: string }) => c.name === seed.creatorName);
   if (!creator) {

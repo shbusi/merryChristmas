@@ -30,17 +30,18 @@ class Skip(Exception):
     pass
 
 
-def tune_of(text: str) -> str:
-    """The tune in a file: the longest X: block (files also carry short stubs of their neighbours)."""
+def tunes_in(text: str):
+    """Every tune in a file (files also carry short stubs of their neighbours, and sometimes two hymns)."""
     starts = [m.start() for m in re.finditer(r"^X:", text, re.M)]
-    if not starts:
-        raise Skip("no tune")
-    blocks = []
+    banner = re.compile(r"%%newpage\s*\n%{10,}")       # the next hymn's banner; a bare %%newpage is a page turn
+    out = []
     for i, st in enumerate(starts):
         end = starts[i + 1] if i + 1 < len(starts) else len(text)
-        j = text.find("%%newpage", st, end)
-        blocks.append(text[st: j if j > 0 else end])
-    return max(blocks, key=len)
+        m = banner.search(text, st, end)
+        block = text[st: m.start() if m else end]
+        if re.search(r"^T:", block, re.M) and "[V:" in block:
+            out.append(block)
+    return out
 
 
 def key_info(k: str):
@@ -199,8 +200,7 @@ def lyric_tokens(w: str):
     return out
 
 
-def parse(text: str, metrical: str = ""):
-    t = tune_of(text)
+def parse(t: str, metrical: str = ""):
     if not re.search(r"^C:.*copyright:\s*public domain", t, re.M | re.I):
         raise Skip("not marked public domain")
     head = {k: re.findall(rf"^{k}:\s*(.+?)\s*(?:%.*)?$", t, re.M) for k in "TCMLK"}
@@ -275,9 +275,14 @@ def parse(text: str, metrical: str = ""):
             p = 0
             for k, (kind, textv, hy) in enumerate(toks):
                 if kind == "skip":
-                    # a lone * inside a line is a melisma; a run of them (or one at the end) means
+                    # one or two * are a melisma; a longer run means
                     # "nothing written here": the refrain, which is printed under verse 1 only
-                    run = (k > 0 and toks[k - 1][0] == "skip") or (k + 1 < len(toks) and toks[k + 1][0] == "skip") or k + 1 == len(toks)
+                    lo = hi = k
+                    while lo > 0 and toks[lo - 1][0] == "skip":
+                        lo -= 1
+                    while hi + 1 < len(toks) and toks[hi + 1][0] == "skip":
+                        hi += 1
+                    run = hi - lo + 1 >= 3
                     if p < len(idxs):
                         out[idxs[p]] = base.get(idxs[p]) if (run and base is not None) else None
                         p += 1
@@ -291,8 +296,9 @@ def parse(text: str, metrical: str = ""):
                     raise Skip(f"verse {v+1} line {ln+1}: more syllables than notes")
                 out[idxs[p]] = None if kind == "hold" else (textv, hy)
                 p += 1
-            for i in idxs[p:]:      # refrains and repeated endings are written under verse 1 only
-                out[i] = base.get(i) if base is not None else None
+            rest = idxs[p:]         # refrains and repeated endings are written under verse 1 only
+            for i in rest:
+                out[i] = base.get(i) if (base is not None and len(rest) >= 3) else None
         return out
 
     def own_notes(v):
@@ -384,9 +390,13 @@ def parse(text: str, metrical: str = ""):
         starts = [g[2][0] for g in groups]
         cut = set()
         for b in breaks:
-            s = next((x for x in starts if x >= b), None)
-            if s is not None and s != starts[0]:
-                cut.add(s)
+            k = next((i for i, x in enumerate(starts) if x >= b), None)
+            if k is not None and 0 < k < len(groups) and groups[k - 1][1]:      # never cut inside a word
+                back = next((j for j in range(k - 1, 0, -1) if not groups[j - 1][1]), None)
+                fwd = next((j for j in range(k + 1, len(groups)) if not groups[j - 1][1]), None)
+                k = back if back is not None and (fwd is None or k - back <= fwd - k) else fwd
+            if k:
+                cut.add(starts[k])
         lines, cur = [], []
         for textv, hy, idxs in groups:
             if idxs[0] in cut and cur:
@@ -415,11 +425,9 @@ def main():
     metrical = ""
     for f in sorted(src.glob("*.abc")):     # each file ends with the page header (metre, topics) of the next hymn
         text = f.read_text(encoding="utf-8")
-        try:
-            for title in re.findall(r"^T:\s*(.+?)\s*$", tune_of(text), re.M):
-                by_title.setdefault(title, (text, metrical))
-        except Skip:
-            pass
+        for block in tunes_in(text):
+            for title in re.findall(r"^T:\s*(.+?)\s*$", block, re.M):
+                by_title.setdefault(title, (block, metrical))
         m = re.findall(r"^%OHMETRICAL\s*(.*)$", text, re.M)
         if m:
             metrical = m[-1]
