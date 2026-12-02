@@ -29,25 +29,13 @@ async function syncClock(): Promise<number> {
   return clockOffset(samples);
 }
 
+type Sess = { session: Session | null; ensure: () => Promise<Session | null>; err: string };
+
 export default function LivePanel(props: Props) {
   const { t } = useI18n();
-  return (
-    <details className="panel live-panel">
-      <summary><b>{t('live.title')}</b> <span className="note">{t('live.summary')}</span></summary>
-      <div className="stack" style={{ marginTop: 12, gap: 20 }}>
-        <ObsSection {...props} />
-        <StreamSection {...props} />
-      </div>
-    </details>
-  );
-}
-
-/* ---------------- OBS overlay / projector (session sync) ---------------- */
-function ObsSection({ engine, song, view }: Props) {
-  const { t } = useI18n();
+  const { engine, song, view } = props;
   const [session, setSession] = useState<Session | null>(null);
   const [err, setErr] = useState('');
-  const [copied, setCopied] = useState('');
   const offset = useRef(0);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -75,14 +63,35 @@ function ObsSection({ engine, song, view }: Props) {
     return () => { alive = false; unsub(); clearInterval(hb) };
   }, [session, engine, song.id, view, t]);
 
-  async function create() {
+  async function ensure(): Promise<Session | null> {
+    if (session) return session;
     setErr('');
     const r = await fetch('/api/live/sessions', { method: 'POST' });
-    if (!r.ok) { setErr(t('live.obs.createFail')); return }
-    const s = await r.json();
+    if (!r.ok) { setErr(t('live.obs.createFail')); return null }
+    const s = await r.json() as Session;
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) } catch { /* ok */ }
     setSession(s);
+    return s;
   }
+
+  const sess: Sess = { session, ensure, err };
+  return (
+    <details className="panel live-panel">
+      <summary><b>{t('live.title')}</b> <span className="note">{t('live.summary')}</span></summary>
+      <div className="stack" style={{ marginTop: 12, gap: 20 }}>
+        <ObsSection {...props} sess={sess} />
+        <StreamSection {...props} sess={sess} />
+      </div>
+    </details>
+  );
+}
+
+/* ---------------- OBS overlay / projector (session sync) ---------------- */
+function ObsSection({ sess }: Props & { sess: Sess }) {
+  const { t } = useI18n();
+  const { session, err } = sess;
+  const [copied, setCopied] = useState('');
+  const create = () => { sess.ensure() };
 
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
   const links = session ? [
@@ -130,13 +139,19 @@ function pickMime(): string {
   return '';
 }
 
-function StreamSection({ engine, song, lines }: Props) {
+function StreamSection({ engine, song, lines, sess }: Props & { sess: Sess }) {
   const { t } = useI18n();
   const [dests, setDests] = useState<Record<Platform, Dest>>({
-    youtube: { on: true, key: '', url: '' }, facebook: { on: false, key: '', url: '' },
+    youtube: { on: false, key: '', url: '' }, facebook: { on: false, key: '', url: '' },
     twitch: { on: false, key: '', url: '' }, custom: { on: false, key: '', url: '' },
   });
   const [mic, setMic] = useState(true);
+  // our own platform: a watch page with per-viewer lyrics, tips and replay
+  const [roomOn, setRoomOn] = useState(true);
+  const [roomTitle, setRoomTitle] = useState('');
+  const [roomVis, setRoomVis] = useState<'public' | 'invite'>('public');
+  const [room, setRoom] = useState<{ id: string; inviteKey: string | null } | null>(null);
+  const [copiedWatch, setCopiedWatch] = useState(false);
   const [micLatency, setMicLatency] = useState(40);
   const [state, setState] = useState<'idle' | 'connecting' | 'live' | 'stopping'>('idle');
   const [status, setStatus] = useState('');
@@ -213,14 +228,16 @@ function StreamSection({ engine, song, lines }: Props) {
     setErr(''); setStatus('');
     if (!engine || !canvasRef.current) return;
     const chosen = (Object.keys(dests) as Platform[]).filter(p => dests[p].on);
-    if (!chosen.length) { setErr(t('live.stream.pickOne')); return }
+    if (!chosen.length && !roomOn) { setErr(t('live.stream.pickOne')); return }
     for (const p of chosen) if (!dests[p].key.trim()) { setErr(t('live.stream.needKey', { platform: t(`live.platform.${p}`) })); return }
     if (typeof MediaRecorder === 'undefined' || !pickMime()) { setErr(t('live.stream.unsupported')); return }
     setState('connecting');
 
     let ws: WebSocket | null = null, rec: MediaRecorder | null = null, worker: Worker | null = null;
     let audio: ReturnType<KaraokeEngine['captureStream']> | null = null;
+    let endRoom: (() => void) | null = null;
     const stop = () => {
+      endRoom?.(); endRoom = null;
       worker?.terminate(); worker = null;
       if (rec && rec.state !== 'inactive') rec.stop();
       audio?.dispose(); audio = null;
@@ -232,7 +249,19 @@ function StreamSection({ engine, song, lines }: Props) {
     run.current = { stop };
 
     try {
-      const tr = await fetch('/api/live/relay-token', { method: 'POST' });
+      // open (or reuse) the room on our platform first; the relay token is bound to it
+      let roomId: string | undefined, ctl: string | undefined;
+      if (roomOn) {
+        const se = await sess.ensure();
+        if (!se) throw new Error(t('live.obs.createFail'));
+        ctl = se.controlToken;
+        const rr = await fetch('/api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${se.controlToken}` }, body: JSON.stringify({ title: roomTitle.trim() || song.title, visibility: roomVis, sessionId: se.id }) });
+        const rj = await rr.json();
+        if (!rr.ok) throw new Error(rj.error);
+        roomId = rj.id;
+        setRoom({ id: rj.id, inviteKey: rj.inviteKey });
+      }
+      const tr = await fetch('/api/live/relay-token', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(ctl ? { Authorization: `Bearer ${ctl}` } : {}) }, body: JSON.stringify({ roomId }) });
       const tj = await tr.json();
       if (!tr.ok) throw new Error(tj.error);
 
@@ -268,7 +297,9 @@ function StreamSection({ engine, song, lines }: Props) {
           rec.ondataavailable = e => { if (e.data.size && ws?.readyState === 1) e.data.arrayBuffer().then(b => ws?.send(b)) };
           rec.start(250);
           setState('live');
-          setStatus(t('live.stream.liveTo', { to: (m.outputs as Platform[]).map(p => t(`live.platform.${p}`)).join(', ') }));
+          if (roomId && ctl) endRoom = () => { fetch(`/api/rooms/${roomId}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ctl}` }, body: JSON.stringify({ status: 'ended' }), keepalive: true }).catch(() => {}) };
+          if (roomId && ctl) fetch(`/api/rooms/${roomId}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ctl}` }, body: JSON.stringify({ status: 'live' }) }).catch(() => {});
+          setStatus(t('live.stream.liveTo', { to: (m.outputs as string[]).map(p => t(`live.platform.${p}`)).join(', ') }));
         } else if (m.type === 'status') {
           setStatus(t('live.stream.status', { time: m.time, fps: m.fps, bitrate: m.bitrate }));
         } else if (m.type === 'warning') {
@@ -311,6 +342,32 @@ function StreamSection({ engine, song, lines }: Props) {
           </>
         )}
       </div>
+      <div className="room-box">
+        <label className="check"><input type="checkbox" checked={roomOn} onChange={e => setRoomOn(e.target.checked)} disabled={state !== 'idle'} /> <b>{t('room.toggle')}</b></label>
+        <p className="note">{t('room.lede')}</p>
+        {roomOn && (
+          <div className="stack" style={{ gap: 8 }}>
+            <label htmlFor="roomTitle">{t('room.title')}<input id="roomTitle" value={roomTitle} onChange={e => setRoomTitle(e.target.value)} placeholder={song.title} disabled={state !== 'idle'} maxLength={100} /></label>
+            <div className="row" role="radiogroup" aria-label={t('room.visibility')}>
+              <label className="radio" style={{ flex: '1 1 200px' }}><input type="radio" checked={roomVis === 'public'} onChange={() => setRoomVis('public')} disabled={state !== 'idle'} /><span><b>{t('room.public')}</b><small>{t('room.publicHelp')}</small></span></label>
+              <label className="radio" style={{ flex: '1 1 200px' }}><input type="radio" checked={roomVis === 'invite'} onChange={() => setRoomVis('invite')} disabled={state !== 'idle'} /><span><b>{t('room.invite')}</b><small>{t('room.inviteHelp')}</small></span></label>
+            </div>
+            {room && (() => {
+              const url = `${window.location.origin}/watch/${room.id}${room.inviteKey ? `?k=${room.inviteKey}` : ''}`;
+              return (
+                <div className="stack" style={{ gap: 4 }}>
+                  <span className="eyebrow">{t('room.watchLink')}</span>
+                  <div className="row" style={{ flexWrap: 'nowrap' }}>
+                    <input readOnly value={url} onFocus={e => e.currentTarget.select()} aria-label={t('room.watchLink')} />
+                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopiedWatch(true); setTimeout(() => setCopiedWatch(false), 1500) } catch { /* select instead */ } }}>{copiedWatch ? t('common.copied') : t('common.copy')}</button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+      </div>
+      <p className="eyebrow">{t('room.alsoTo')}</p>
       <div className="stack" style={{ gap: 8 }}>
         {(Object.keys(PLATFORMS) as Platform[]).map(p => (
           <div key={p} className="stack" style={{ gap: 4 }}>

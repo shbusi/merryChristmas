@@ -8,6 +8,7 @@ import type { LyricLine } from './lyrics';
 import type { LedgerEntry } from './payouts';
 import type { LyricTrack } from './tracks';
 import type { Note } from './music/notes';
+import type { LiveState } from './live/timeline';
 
 export type Rights = 'pd' | 'original';
 export type Song = {
@@ -48,7 +49,22 @@ export type Subscription = {
   status: 'active' | 'canceled';
   createdAt: string;
 };
+export type Room = {
+  id: string;
+  title: string;
+  visibility: 'public' | 'invite';
+  inviteKey?: string;          // required to watch an invite-only room
+  sessionId: string;           // live session that drives lyrics (control token = the session's)
+  status: 'ready' | 'live' | 'ended';
+  provider: 'local' | 'cloudflare';
+  cf?: { uid: string; rtmps: string; key: string; playback: string };
+  history: LiveState[];        // every published state, for late viewers and replays
+  createdAt: string;
+  startedAt?: string;
+  endedAt?: string;
+};
 type DB = {
+  rooms: Room[];
   songs: Song[];
   creators: Creator[];
   ledger: LedgerEntry[];
@@ -58,7 +74,7 @@ type DB = {
 
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
 const FILE = path.join(DATA_DIR, 'db.json');
-const empty = (): DB => ({ songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
+const empty = (): DB => ({ rooms: [], songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
 
 let cache: DB | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -149,6 +165,27 @@ export const patchLedger = (id: string, patch: Partial<LedgerEntry>) => mutate(d
   if (e) Object.assign(e, patch);
   return e;
 });
+
+// live rooms
+export const getRoom = (id: string) => load().rooms.find(r => r.id === id);
+export const listRooms = (status?: Room['status']) => load().rooms.filter(r => !status || r.status === status).sort((a, b) => (b.startedAt ?? b.createdAt).localeCompare(a.startedAt ?? a.createdAt));
+export const createRoom = (r: Room) => mutate(db => { db.rooms.push(r); return r });
+export const patchRoom = (id: string, patch: Partial<Room>) => mutate(db => {
+  const r = db.rooms.find(x => x.id === id);
+  if (!r) throw new Error('room not found');
+  Object.assign(r, patch);
+  return r;
+});
+/** Keep the session's state history on its open room (capped; heartbeats included for drift-free replays). */
+export const appendRoomHistory = (sessionId: string, state: LiveState) => {
+  const r = load().rooms.find(x => x.sessionId === sessionId && x.status !== 'ended');
+  if (!r) return Promise.resolve(null);
+  return mutate(() => {
+    r.history.push(state);
+    if (r.history.length > 6000) r.history.splice(0, r.history.length - 6000);
+    return r.id;
+  });
+};
 
 // subscriptions
 export const upsertSubscription = (s: Omit<Subscription, 'id' | 'createdAt'>) => mutate(db => {

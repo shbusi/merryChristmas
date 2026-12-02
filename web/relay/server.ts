@@ -5,12 +5,16 @@
 // Run:  node --experimental-strip-types relay/server.ts      (npm run relay)
 // Env:  RELAY_PORT=8090  RELAY_SECRET=<same as the app>  RELAY_ALLOWED_ORIGINS=https://your.app
 //       RELAY_ALLOW_CUSTOM=1 (allow "기타 RTMP")  RELAY_DEV_FILE_DIR=/tmp/x (dev: also write an .flv for testing)
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { ingestUrl, maskKey, type Destination } from '../lib/live/destinations.ts';
-import { verifyRelayToken } from '../lib/live/token.ts';
+import { readRelayToken } from '../lib/live/token.ts';
+import { roomDir } from '../lib/live/rooms.ts';
+
+const APP_URL = (process.env.RELAY_APP_URL || 'http://localhost:3000').replace(/\/$/, ''); // where /api/rooms/<id>/ingest lives
 
 const PORT = Number(process.env.RELAY_PORT || 8090);
 const SECRET = process.env.RELAY_SECRET || '';
@@ -30,7 +34,27 @@ let active = 0;
 const send = (ws: WebSocket, m: object) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)) };
 const scrub = (s: string) => s.replace(/rtmps?:\/\/\S+/g, u => maskKey(u));
 
-function ffmpegArgs(outputs: string[]): string[] {
+type Out = { kind: 'flv' | 'hls'; target: string };
+
+/** Where a Chanyang Room live room's stream goes: Cloudflare Stream (RTMPS) or our own HLS on disk. */
+async function roomOutput(room: string): Promise<Out> {
+  const r = await fetch(`${APP_URL}/api/rooms/${encodeURIComponent(room)}/ingest`, { headers: SECRET ? { Authorization: `Bearer ${SECRET}` } : {} });
+  if (!r.ok) throw new Error('relay.room');
+  const j = await r.json() as { kind: string; url?: string };
+  if (j.kind === 'rtmp' && j.url) return { kind: 'flv', target: j.url };
+  const dir = roomDir(room);
+  fs.mkdirSync(dir, { recursive: true });
+  return { kind: 'hls', target: path.join(dir, 'index.m3u8') };
+}
+
+function teeSlave(o: Out): string {
+  if (o.kind === 'flv') return `[f=flv:onfail=ignore:flvflags=no_duration_filesize]${o.target}`;
+  // event playlist keeps every segment (live now, replay later); program_date_time lets viewers map frames to wall time
+  const seg = path.join(path.dirname(o.target), 'seg%05d.ts');
+  return `[f=hls:onfail=ignore:hls_time=2:hls_list_size=0:hls_playlist_type=event:hls_flags=program_date_time+independent_segments:hls_segment_filename=${seg}]${o.target}`;
+}
+
+function ffmpegArgs(outputs: Out[]): string[] {
   return [
     '-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1',
     '-fflags', '+genpts', '-thread_queue_size', '1024', '-i', 'pipe:0',
@@ -40,7 +64,7 @@ function ffmpegArgs(outputs: string[]): string[] {
     '-b:v', '2500k', '-maxrate', '2500k', '-bufsize', '5000k',
     '-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-ac', '2',
     '-flags', '+global_header',
-    '-f', 'tee', outputs.map(u => `[f=flv:onfail=ignore:flvflags=no_duration_filesize]${u}`).join('|'),
+    '-f', 'tee', outputs.map(teeSlave).join('|'),
   ];
 }
 
@@ -68,24 +92,31 @@ wss.on('connection', (ws: WebSocket) => {
     if (ws.readyState === ws.OPEN) ws.close();
   };
 
-  ws.on('message', (data: Buffer, isBinary: boolean) => {
+  let starting = false;
+  ws.on('message', async (data: Buffer, isBinary: boolean) => {
     if (!started) {
+      if (starting) return; // chunks that arrive while we're still resolving outputs are dropped
+      starting = true;
       if (isBinary) return finish({ type: 'error', code: 'relay.protocol' });
       let m: { type?: string; token?: string; destinations?: Destination[] };
       try { m = JSON.parse(data.toString()) } catch { return finish({ type: 'error', code: 'relay.protocol' }) }
       if (m.type !== 'start') return finish({ type: 'error', code: 'relay.protocol' });
-      const okToken = SECRET ? verifyRelayToken(String(m.token ?? ''), SECRET) : m.token === 'dev';
-      if (!okToken) return finish({ type: 'error', code: 'relay.token' });
+      const tok = String(m.token ?? '');
+      const claims = SECRET ? readRelayToken(tok, SECRET) : tok === 'dev' || tok.startsWith('dev:') ? { room: tok.slice(4) || undefined } : null;
+      if (!claims) return finish({ type: 'error', code: 'relay.token' });
       if (active >= MAX_STREAMS) return finish({ type: 'error', code: 'relay.full' });
       const dests = Array.isArray(m.destinations) ? m.destinations.slice(0, MAX_DESTINATIONS) : [];
-      let outputs: string[];
-      try { outputs = dests.map(d => ingestUrl(d, ALLOW_CUSTOM)) } catch (e) { return finish({ type: 'error', code: (e as Error).message }) }
-      if (DEV_FILE_DIR) outputs.push(path.join(DEV_FILE_DIR, `stream-${Date.now()}.flv`));
+      let outputs: Out[];
+      try { outputs = dests.map(d => ({ kind: 'flv' as const, target: ingestUrl(d, ALLOW_CUSTOM) })) } catch (e) { return finish({ type: 'error', code: (e as Error).message }) }
+      if (claims.room && /^[\w-]+$/.test(claims.room)) {
+        try { outputs.push(await roomOutput(claims.room)) } catch { return finish({ type: 'error', code: 'relay.room' }) }
+      }
+      if (DEV_FILE_DIR) outputs.push({ kind: 'flv', target: path.join(DEV_FILE_DIR, `stream-${Date.now()}.flv`) });
       if (!outputs.length) return finish({ type: 'error', code: 'relay.noDest' });
 
       started = true; counted = true; active++;
       clearTimeout(startTimer);
-      const masked = outputs.map(maskKey);
+      const masked = outputs.map(o => maskKey(o.target));
       console.log(`[relay] start → ${masked.join(', ')}`);
       ff = spawn('ffmpeg', ffmpegArgs(outputs));
       let prog: Record<string, string> = {};
@@ -106,7 +137,7 @@ wss.on('connection', (ws: WebSocket) => {
       });
       ff.stdin.on('error', () => { /* ffmpeg exited; handled below */ });
       ff.on('close', (code: number | null) => { console.log(`[relay] ffmpeg exited ${code}`); finish(code ? { type: 'ended', code: 'relay.stopped', detail: String(code) } : { type: 'ended' }) });
-      send(ws, { type: 'ready', outputs: dests.map(d => d.platform) });
+      send(ws, { type: 'ready', outputs: [...dests.map(d => d.platform), ...(claims.room ? ['chanyang'] : [])] });
       return;
     }
     if (!isBinary || !ff) return;

@@ -3,7 +3,7 @@ import RightsPill from '@/components/RightsPill';
 import { creatorLabel, fmtDuration } from '@/lib/display';
 import { getI18n } from '@/lib/i18n/server';
 import { LOCALE_NAMES, isLocale } from '@/lib/i18n/locales';
-import { listSongs, totalPlays } from '@/lib/store';
+import { listRooms, listSongs, totalPlays } from '@/lib/store';
 import { titleIn } from '@/lib/tracks';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function Home() {
   const { t, locale, num } = await getI18n();
   const songs = listSongs();
+  const live = listRooms('live').filter(r => r.visibility === 'public');
   return (
     <>
       <div className="page-head">
@@ -20,6 +21,20 @@ export default async function Home() {
         </div>
         <Link href="/studio" className="btn">{t('home.upload')}</Link>
       </div>
+      {live.length > 0 && (
+        <section className="stack" style={{ gap: 8 }}>
+          <h2>{t('home.liveNow')}</h2>
+          <div className="songs">
+            {live.map(r => (
+              <Link key={r.id} href={`/watch/${r.id}`} className="song-card live-card">
+                <span className="live-badge static">{t('live.badge')}</span>
+                <span className="t">{r.title}</span>
+                <span className="go" aria-hidden="true">{t('home.watch')}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {songs.length === 0 ? (
         <div className="empty">{t('home.empty')} <Link href="/studio">{t('nav.studio')}</Link></div>
       ) : (
