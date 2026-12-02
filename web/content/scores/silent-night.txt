@@ -1,0 +1,14 @@
+title: Silent Night
+creator: 예시: 김은혜 반주자
+rights: pd
+source: Franz Gruber, 1818 · 퍼블릭 도메인
+bpm: 150
+bar: 6
+beat: 3
+---
+Si-lent night, ho-ly night | G4/3+A4/1 G4/2 E4/6 G4/3+A4/1 G4/2 E4/6 | C/6 C/6 C/6 C/6
+All is calm, all is bright | D5/4 D5/2 B4/6 C5/4 C5/2 G4/6 | G/6 G/6 C/6 C/6
+Round yon Vir-gin, Mo-ther and Child | A4/4 A4/2 C5/3 B4/1 A4/2 G4/3 A4/1 G4/2+E4/6 | F/6 F/6 C/6 C/6
+Ho-ly In-fant so ten-der and mild | A4/4 A4/2 C5/3 B4/1 A4/2 G4/3 A4/1 G4/2 E4/6 | F/6 F/6 C/6 C/6
+Sleep in hea-ven-ly peace | D5/4 D5/2 F5/3 D5/1 B4/2 C5/6+E5/6 | G/6 G/6 C/6 C/6
+Sleep in hea-ven-ly peace | C5/3 G4/1 E4/2 G4/3 F4/1 D4/2+C4/12 | C/6 G7/6 C/12

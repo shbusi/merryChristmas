@@ -1,0 +1,199 @@
+// Karaoke audio engine.
+//
+// Lag-free rules this follows:
+//  1. One clock: AudioContext.currentTime. Lyrics read position() every animation
+//     frame; nothing is driven by setTimeout or <audio>.currentTime.
+//  2. Whole files are fetched and decoded before playback (MRs are a few MB),
+//     so there is no mid-song buffering.
+//  3. Key changes swap to a pre-rendered file (server-side Rubber Band) at the
+//     same position with a short crossfade; no real-time DSP on the device.
+//  4. Output latency (and a user offset for Bluetooth) is subtracted from the
+//     lyric clock so highlights match what the singer hears.
+
+export type Stem = 'mr' | 'guide';
+export type EngineOptions = {
+  urlFor: (stem: Stem, key: number) => string;
+  hasGuide: boolean;
+  onEnded?: () => void;
+};
+
+const FADE = 0.03; // seconds; crossfade on key change / pause to avoid clicks
+
+export class KaraokeEngine {
+  private ctx: AudioContext | null = null;
+  private master!: GainNode;
+  private guideGain!: GainNode;
+  private buffers = new Map<string, Promise<AudioBuffer>>();
+  private sources: { src: AudioBufferSourceNode; gain: GainNode }[] = [];
+  private startedAt = 0;      // ctx time at which song position 0 would have played
+  private pausedAt = 0;       // song position while paused
+  private _key = 0;
+  private _playing = false;
+  private _guide = true;
+  private endTimer = 0;
+  userOffsetMs = 0;           // + means lyrics should appear later (e.g. Bluetooth)
+  duration = 0;
+
+  constructor(private opts: EngineOptions) {}
+
+  get key() { return this._key }
+  get playing() { return this._playing }
+  get guideOn() { return this._guide }
+
+  /** Must be called from a user gesture (iOS Safari starts audio only after a tap). */
+  private ensureCtx(): AudioContext {
+    if (!this.ctx) {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      this.ctx = new AC({ latencyHint: 'interactive' });
+      this.master = this.ctx.createGain();
+      this.master.connect(this.ctx.destination);
+      this.guideGain = this.ctx.createGain();
+      this.guideGain.gain.value = this._guide ? 0.8 : 0;
+      this.guideGain.connect(this.master);
+    }
+    return this.ctx;
+  }
+
+  private load(stem: Stem, key: number, onProgress?: (p: number) => void): Promise<AudioBuffer> {
+    const id = `${stem}:${key}`;
+    let p = this.buffers.get(id);
+    if (!p) {
+      const ctx = this.ensureCtx();
+      p = fetchWithProgress(this.opts.urlFor(stem, key), onProgress).then(ab => ctx.decodeAudioData(ab));
+      p.catch(() => this.buffers.delete(id)); // allow retry
+      this.buffers.set(id, p);
+    }
+    return p;
+  }
+
+  private stems(): Stem[] { return this.opts.hasGuide ? ['mr', 'guide'] : ['mr'] }
+
+  /** Fetch + decode the current key (and warm neighbours so ± is instant). */
+  async prepare(onProgress?: (p: number) => void): Promise<void> {
+    this.ensureCtx();
+    const stems = this.stems();
+    const progress = new Array(stems.length).fill(0);
+    const bufs = await Promise.all(stems.map((s, i) => this.load(s, this._key, p => { progress[i] = p; onProgress?.(progress.reduce((a, b) => a + b, 0) / stems.length) })));
+    this.duration = bufs[0].duration;
+    this.warm(this._key);
+  }
+
+  private warm(key: number) {
+    for (const k of [key - 1, key + 1]) if (k >= -6 && k <= 6) for (const s of this.stems()) this.load(s, k).catch(() => {});
+  }
+
+  /** Song position in seconds, as heard by the listener (latency compensated). */
+  position(): number {
+    if (!this.ctx || !this._playing) return this.pausedAt;
+    const ctx = this.ctx;
+    const out = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? ctx.baseLatency ?? 0;
+    return ctx.currentTime - this.startedAt - out - this.userOffsetMs / 1000;
+  }
+
+  private rawPosition(): number {
+    return this.ctx && this._playing ? this.ctx.currentTime - this.startedAt : this.pausedAt;
+  }
+
+  private async startAt(offset: number) {
+    const ctx = this.ensureCtx();
+    if (ctx.state === 'suspended') await ctx.resume();
+    const bufs = await Promise.all(this.stems().map(s => this.load(s, this._key)));
+    const when = ctx.currentTime + 0.05; // schedule slightly ahead so all stems start sample-aligned
+    this.stopSources(when);
+    offset = Math.max(0, Math.min(offset, bufs[0].duration - 0.01));
+    this.sources = bufs.map((buf, i) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(1, when + FADE);
+      src.connect(gain);
+      gain.connect(i === 0 ? this.master : this.guideGain);
+      src.start(when, offset);
+      return { src, gain };
+    });
+    this.startedAt = when - offset;
+    this._playing = true;
+    clearTimeout(this.endTimer);
+    this.endTimer = window.setTimeout(() => this.handleEnd(), (bufs[0].duration - offset + 0.1) * 1000 + 50);
+  }
+
+  private stopSources(at?: number) {
+    if (!this.ctx) return;
+    const t = at ?? this.ctx.currentTime;
+    for (const { src, gain } of this.sources) {
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + FADE);
+      try { src.stop(t + FADE + 0.01) } catch { /* already stopped */ }
+    }
+    this.sources = [];
+  }
+
+  private handleEnd() {
+    if (!this._playing || this.rawPosition() < this.duration - 0.05) return;
+    this._playing = false;
+    this.pausedAt = 0;
+    this.opts.onEnded?.();
+  }
+
+  async play() { if (!this._playing) await this.startAt(this.pausedAt) }
+
+  pause() {
+    if (!this._playing) return;
+    this.pausedAt = this.rawPosition();
+    this._playing = false;
+    clearTimeout(this.endTimer);
+    this.stopSources();
+  }
+
+  async seek(sec: number) {
+    if (this._playing) await this.startAt(sec);
+    else this.pausedAt = Math.max(0, Math.min(sec, this.duration));
+  }
+
+  /** Switch to a pre-rendered key at the current position. */
+  async setKey(key: number) {
+    if (key === this._key || key < -6 || key > 6) return;
+    const pos = this.rawPosition();
+    await Promise.all(this.stems().map(s => this.load(s, key))); // keep playing old key while loading
+    const resumeAt = this._playing ? this.rawPosition() : pos;
+    this._key = key;
+    if (this._playing) await this.startAt(resumeAt);
+    this.warm(key);
+  }
+
+  setGuide(on: boolean) {
+    this._guide = on;
+    if (this.ctx) this.guideGain.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, 0.02);
+  }
+
+  dispose() {
+    clearTimeout(this.endTimer);
+    this.stopSources();
+    this.ctx?.close().catch(() => {});
+    this.ctx = null;
+    this.buffers.clear();
+  }
+}
+
+async function fetchWithProgress(url: string, onProgress?: (p: number) => void): Promise<ArrayBuffer> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`음원을 불러오지 못했습니다 (${res.status})`);
+  const total = Number(res.headers.get('content-length')) || 0;
+  if (!res.body || !total || !onProgress) return res.arrayBuffer();
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    onProgress(Math.min(1, got / total));
+  }
+  const out = new Uint8Array(got);
+  let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length }
+  return out.buffer;
+}

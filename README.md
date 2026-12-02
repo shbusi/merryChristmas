@@ -4,7 +4,8 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 동작하는 웹 데모. 브라우저로 열면 바로 실행됩니다 (서버 불필요) |
+| `web/` | **실제 서비스용 Next.js 앱**: 지연 없는 노래방 엔진, 키 13개 사전 렌더링, 업로드, Stripe와 PayPal 결제, 크리에이터 정산. 자세한 내용은 [`web/README.md`](web/README.md) |
+| `index.html` | 초기 단일 파일 프로토타입. 브라우저로 열면 바로 실행됩니다 (서버 불필요) |
 | `docs/business-plan.md` | 사업계획서와 피치덱 구성안 |
 | `model/revenue_model.xlsx` | 36개월 수익 모델 (가정 → 월별 → 연도별 요약) |
 | `model/build_model.py` | 엑셀 모델 생성 스크립트 (`python3 model/build_model.py`, openpyxl 필요) |

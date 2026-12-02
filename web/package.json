@@ -1,0 +1,28 @@
+{
+  "name": "chanyang-room",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types --no-warnings tests/*.test.ts",
+    "media:demo": "python3 scripts/render_demo_mr.py && node --experimental-strip-types scripts/make_keys.ts",
+    "media:upload-r2": "node --env-file-if-exists=.env.local scripts/upload-r2.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1183.0",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stripe": "^17.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  },
+  "type": "module"
+}
