@@ -6,8 +6,8 @@ import { currentUser } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
 const PLANS = [
-  { id: 'personal' as const, reco: false, features: ['pricing.personal.f1', 'pricing.personal.f2', 'pricing.personal.f3', 'pricing.personal.f4'] },
-  { id: 'church' as const, reco: true, features: ['pricing.church.f1', 'pricing.church.f2', 'pricing.church.f3', 'pricing.church.f4'] },
+  { id: 'personal' as const, reco: false, features: ['pricing.personal.f1', 'pricing.personal.f2', 'pricing.personal.f3', 'pricing.personal.f4', 'pricing.personal.f5', 'pricing.personal.f6'] },
+  { id: 'church' as const, reco: true, features: ['pricing.church.f1', 'pricing.church.f2', 'pricing.church.f3', 'pricing.church.f4', 'pricing.church.f5', 'pricing.church.f6'] },
 ];
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ sub?: string }> }) {

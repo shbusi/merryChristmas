@@ -33,6 +33,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="panel">
+        <h2>{t('account.tools')}</h2>
+        <div className="row">
+          <Link className="btn" href="/practice">{t('account.tools.practice')}</Link>
+          {user.churchId && <Link className="btn" href="/setlists">{t('account.tools.setlists')}</Link>}
+        </div>
+      </section>
+
+      <section className="panel">
         <h2>{t('account.church')}</h2>
         {church ? (
           <>

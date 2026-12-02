@@ -41,6 +41,8 @@ export default async function ChannelPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
+      {member && <p><Link className="btn" href="/setlists">{t('channel.setlists')} →</Link></p>}
+
       {live.length > 0 && (
         <section className="panel">
           <h2>{t('channel.live')}</h2>

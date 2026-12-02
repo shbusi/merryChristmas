@@ -10,15 +10,16 @@ type Range = { lo: number; hi: number };
 const RANGE_KEY = 'cy:range';
 export const readRange = (): Range | null => { try { const r = JSON.parse(localStorage.getItem(RANGE_KEY) ?? 'null'); return r && Number.isFinite(r.lo) && Number.isFinite(r.hi) ? r : null } catch { return null } };
 
-export default function KeyCoach({ melody, keys, getCtx, onApply, currentKey }: {
+export default function KeyCoach({ melody, keys, getCtx, onApply, currentKey, account, sync }: {
   melody: Note[]; keys: number[]; getCtx: () => AudioContext | null; onApply: (key: number) => void; currentKey: number;
+  /** range saved on the account (follows the singer across devices) */ account?: Range | null; sync?: boolean;
 }) {
   const { t } = useI18n();
   const [range, setRange] = useState<Range | null>(null);
   const [step, setStep] = useState<'idle' | 'low' | 'high'>('idle');
   const [live, setLive] = useState<number | null>(null);
   const [err, setErr] = useState('');
-  useEffect(() => setRange(readRange()), []);
+  useEffect(() => setRange(readRange() ?? account ?? null), [account]);
 
   const mel = melodyRange(melody);
   const rec = mel && range ? recommendKey(mel, range, keys) : null;
@@ -39,6 +40,7 @@ export default function KeyCoach({ melody, keys, getCtx, onApply, currentKey }: 
       const r = { lo: Math.round(lo), hi: Math.round(hi) };
       setRange(r);
       try { localStorage.setItem(RANGE_KEY, JSON.stringify(r)) } catch { /* private mode */ }
+      if (sync) fetch('/api/me/range', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) }).catch(() => {});
     } catch {
       setStep('idle'); setLive(null);
       setErr(t('coach.err.mic'));

@@ -74,6 +74,11 @@ export function hasChurchPlan(u: User | null): boolean {
 }
 export const canHost = (u: User | null) => !!u && !u.banned && (hasChurchPlan(u) || demoMode());
 
+/** Subscriber benefits (my keys, practice records): a personal plan, or membership of a church on the Church plan. */
+export const hasPlus = (u: User | null) => !!u && (demoMode() || hasChurchPlan(u) || activeSubscriptionsFor('user', u.id).length > 0);
+/** Church tools (worship orders): the church must be on the Church plan. */
+export const hasChurchTools = (u: User | null) => !!u && !!u.churchId && (demoMode() || hasChurchPlan(u));
+
 /** Who a new subscription belongs to: church plans → my church, personal → me. null = need a church first. */
 export function subscriptionOwner(u: User, plan: 'personal' | 'church'): { ownerType: 'user' | 'church'; ownerId: string } | null {
   if (plan === 'personal') return { ownerType: 'user', ownerId: u.id };

@@ -541,3 +541,49 @@ tbody tr:hover td { background: rgba(255, 255, 255, .025) }
 .sync-units .unit.on { color: #FFE08A; text-shadow: 0 0 18px rgba(240, 194, 79, .7) }
 .sync-units .unit.next { background: rgba(240, 194, 79, .25); color: #FFF8E7; box-shadow: 0 0 0 1px var(--gold) }
 .sync-tap { justify-content: center; font-size: 1.25rem; padding: 26px 20px; border-radius: 18px; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+
+/* worship orders (콘티) */
+.set-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.set-item { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid rgba(255, 255, 255, .07) }
+.set-item a { color: var(--ink); text-decoration: none; font-family: var(--display); font-size: 1.1rem }
+.set-item a:hover { color: var(--gold) }
+.set-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); font-weight: 700; flex: none }
+.set-title { font-family: var(--display); font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; padding: 6px 10px; flex: 1 1 260px; width: auto }
+.set-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 16px; background: var(--gold-soft); border: 1px solid rgba(240, 194, 79, .3) }
+.set-bar-title { color: var(--ink); text-decoration: none }
+.set-bar-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.set-bar-nav .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block }
+
+/* my key + practice record */
+.mykey { font-size: .9rem; white-space: nowrap }
+.mykey.on { color: var(--gold); border-color: rgba(240, 194, 79, .5) }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px }
+.stat { padding: 18px; border-radius: 18px; background: var(--surface); border: 1px solid rgba(255, 255, 255, .07); display: grid; gap: 2px }
+.stat b { font-family: var(--display); font-size: 2.2rem; color: var(--gold); line-height: 1.1 }
+.stat span { color: var(--muted); font-size: .9rem }
+.bars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; height: 150px; align-items: end }
+.bar-col { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 6px; justify-items: center }
+.pbar { align-self: end; width: 100%; max-width: 26px; border-radius: 6px 6px 2px 2px; background: var(--gold) }
+.bar-day { font-size: .72rem; color: var(--muted) }
+.table-wrap { overflow-x: auto }
+.prac-table { width: 100%; border-collapse: collapse; min-width: 420px }
+.prac-table th { text-align: start; color: var(--muted); font-weight: 500; font-size: .85rem; padding: 8px 10px; border-bottom: 1px solid var(--line) }
+.prac-table td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, .05) }
+.prac-table .up { color: var(--pine) } .prac-table .down { color: var(--muted) }
+.acct { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0 }
+.page-head > .stack { min-width: 0; max-width: 100% }
+.set-title { min-width: 0; flex: 1 1 200px; max-width: 100% }
+@media (max-width: 520px) { .acct { max-width: 5.5em } .lang select { max-width: 6.5em } }
+.set-head-row { display: flex; flex-wrap: wrap; gap: 10px; width: 100% }
+.set-head-row input[type="date"] { width: auto; flex: 0 1 auto; min-width: 0; max-width: 100% }
+.set-add { display: flex; gap: 10px }
+.set-add select { min-width: 0; flex: 1 1 auto }
+.set-add button { white-space: nowrap; flex: none }
+.set-bar-nav { min-width: 0; max-width: 100% }
+.set-bar-nav .btn { min-width: 0 }
+.page-head { min-width: 0; max-width: 100% }
+.page-head > .stack:has(.set-head-row) { flex: 1 1 100% }
+.set-bar { min-width: 0; max-width: 100% }
+.set-bar > * { min-width: 0; max-width: 100% }
+.page-head > .stack:has(.set-head-row) { display: grid; grid-template-columns: minmax(0, 1fr); width: 100% }
+.set-head-row > * { min-width: 0 }

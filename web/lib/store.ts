@@ -2,6 +2,7 @@
 // Swap for Postgres (e.g. Supabase) before running more than one instance:
 // every function here maps to one table and keeps the same signature.
 import type { SongLink } from './links';
+import type { PracticeRecord } from './practice';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -42,8 +43,13 @@ export type User = {
   creatorId?: string;          // the creator profile this account owns
   churchId?: string;           // church the user belongs to
   banned?: boolean;            // platform ban (operators): no chat, uploads or hosting
+  keys?: Record<string, number>; // my saved key per song
+  range?: { lo: number; hi: number }; // my comfortable range (MIDI), from the key coach
   createdAt: string;
 };
+export type SetItem = { songId: string; key: number; note?: string };
+/** A worship order (콘티): songs in order, each with its key. Belongs to a church. */
+export type Setlist = { id: string; churchId: string; ownerId: string; title: string; date?: string; items: SetItem[]; createdAt: string; updatedAt: string };
 export type Church = { id: string; name: string; ownerId: string; inviteCode: string; memberIds: string[]; createdAt: string };
 export type AuthSession = { id: string; userId: string; expiresAt: number; createdAt: string };
 export type LoginToken = { hash: string; email: string; name?: string; next?: string; expiresAt: number; usedAt?: number };
@@ -95,6 +101,8 @@ export type Room = {
   endedAt?: string;
 };
 type DB = {
+  setlists: Setlist[];
+  practice: PracticeRecord[];
   reports: Report[];
   users: User[];
   churches: Church[];
@@ -110,7 +118,7 @@ type DB = {
 
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
 const FILE = path.join(DATA_DIR, 'db.json');
-const empty = (): DB => ({ reports: [], users: [], churches: [], authSessions: [], loginTokens: [], rooms: [], songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
+const empty = (): DB => ({ setlists: [], practice: [], reports: [], users: [], churches: [], authSessions: [], loginTokens: [], rooms: [], songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
 
 let cache: DB | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -223,7 +231,7 @@ export const upsertUserByEmail = (email: string, name?: string) => mutate(db => 
   if (!u) { u = { id: newId('u'), email: e, name: (name || e.split('@')[0]).slice(0, 60), createdAt: new Date().toISOString() }; db.users.push(u) }
   return u;
 });
-export const patchUser = (id: string, patch: Partial<Pick<User, 'name' | 'creatorId' | 'churchId' | 'banned'>>) => mutate(db => {
+export const patchUser = (id: string, patch: Partial<Pick<User, 'name' | 'creatorId' | 'churchId' | 'banned' | 'range'>>) => mutate(db => {
   const u = db.users.find(x => x.id === id);
   if (!u) throw new Error('user not found');
   Object.assign(u, patch);
@@ -338,3 +346,33 @@ export const upsertSubscription = (s: Omit<Subscription, 'id' | 'createdAt'>) =>
 export const listSubscriptions = () => [...load().subscriptions];
 export const deleteRoom = (id: string) => mutate(db => { db.rooms = db.rooms.filter(r => r.id !== id) });
 export const churchMemberCount = (churchId: string) => load().users.filter(u => u.churchId === churchId).length;
+
+// my keys
+export const setUserKey = (userId: string, songId: string, key: number | null) => mutate(db => {
+  const u = db.users.find(x => x.id === userId);
+  if (!u) throw new Error('user not found');
+  u.keys ||= {};
+  if (key === null) delete u.keys[songId]; else u.keys[songId] = key;
+});
+
+// setlists
+export const listSetlists = (churchId: string) => load().setlists.filter(s => s.churchId === churchId).sort((a, b) => (b.date ?? b.updatedAt).localeCompare(a.date ?? a.updatedAt));
+export const getSetlist = (id: string) => load().setlists.find(s => s.id === id);
+export const createSetlist = (s: Setlist) => mutate(db => { db.setlists.push(s); return s });
+export const patchSetlist = (id: string, patch: Partial<Pick<Setlist, 'title' | 'date' | 'items'>>) => mutate(db => {
+  const s = db.setlists.find(x => x.id === id);
+  if (!s) throw new Error('setlist not found');
+  Object.assign(s, patch, { updatedAt: new Date().toISOString() });
+  return s;
+});
+export const deleteSetlist = (id: string) => mutate(db => { db.setlists = db.setlists.filter(s => s.id !== id) });
+
+// practice records: one row per user / day / song
+export const addPractice = (userId: string, day: string, songId: string, seconds: number, score: number | null) => mutate(db => {
+  let r = db.practice.find(x => x.userId === userId && x.day === day && x.songId === songId);
+  if (!r) { r = { userId, day, songId, seconds: 0, scoreSum: 0, scoreN: 0, best: 0 }; db.practice.push(r) }
+  r.seconds += seconds;
+  if (score !== null) { r.scoreSum += score; r.scoreN += 1; r.best = Math.max(r.best, score) }
+  return r;
+});
+export const practiceOf = (userId: string) => load().practice.filter(r => r.userId === userId);

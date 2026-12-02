@@ -100,6 +100,9 @@ export class KaraokeEngine {
   }
 
   /** Fetch + decode the current key (and warm neighbours so ± is instant). */
+  /** Starting key, chosen before anything is loaded (a saved personal key or a worship-order key). */
+  startIn(key: number) { if (!this.ctx && key >= -6 && key <= 6) this._key = key }
+
   async prepare(onProgress?: (p: number) => void): Promise<void> {
     this.ensureCtx();
     const stems = this.stems();

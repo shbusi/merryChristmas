@@ -30,7 +30,10 @@ const defaultNotation = (locale: string): Notation => (locale === 'ko' || locale
 const CUE_GAP = 1.2;   // seconds of rest before a line that earns an entry cue
 const CUE_LEAD = 3;    // cue starts this many seconds before the line
 
-export default function Player({ song, host }: Props & { host: { signedIn: boolean; canHost: boolean } }) {
+export type MyKey = { plus: boolean; saved: number | null; set: number | null; range: { lo: number; hi: number } | null };
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
+
+export default function Player({ song, host, my }: Props & { host: { signedIn: boolean; canHost: boolean }; my?: MyKey }) {
   const { t, locale } = useI18n();
   const engine = useRef<KaraokeEngine | null>(null);
   const spans = useRef<HTMLSpanElement[][]>([]);
@@ -49,7 +52,11 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [key, setKey] = useState(0);
+  // start in the worship-order key, else the singer's saved key (subscribers)
+  const startKey = (() => { const k = my?.set ?? (my?.plus ? my.saved : null); return k !== null && k !== undefined && song.keys.includes(k) ? k : 0 })();
+  const [key, setKey] = useState(startKey);
+  const [savedKey, setSavedKey] = useState<number | null>(my?.plus ? my.saved ?? null : null);
+  const sung = useRef({ sec: 0, since: 0, sum: 0, n: 0 });
   const [busy, setBusy] = useState(false);
   const [guideVol, setGuideVol] = useState(0.8);
   const [rate, setRate] = useState(1);
@@ -107,6 +114,25 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
   const keyRef = useRef(key);
   keyRef.current = key;
 
+  // Practice log: time actually spent singing along (+ pitch accuracy with the mic on), sent when playback stops.
+  const flushPractice = useCallback(() => {
+    const s = sung.current;
+    if (s.since) { s.sec += (Date.now() - s.since) / 1000; s.since = 0 }
+    if (!host.signedIn || s.sec < 10) return;
+    const payload = { songId: song.id, seconds: Math.round(s.sec), score: s.n ? s.sum / s.n : null, day: localDay() };
+    sung.current = { sec: 0, since: 0, sum: 0, n: 0 };
+    fetch('/api/me/practice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+  }, [song.id, host.signedIn]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') { const playing = !!engine.current?.playing; flushPractice(); if (playing) sung.current.since = Date.now() } };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [flushPractice]);
+  async function saveMyKey(k: number | null) {
+    const r = await fetch('/api/me/keys', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ songId: song.id, key: k }) });
+    if (r.ok) setSavedKey(k); else setError(t('player.err.key'));
+  }
+
   const countPlay = useCallback(() => {
     if (counted.current) return;
     counted.current = true;
@@ -118,13 +144,14 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
       urlFor: (stem, k, r) => mediaUrl(song.id, stem, k, r),
       hasGuide: song.hasGuide,
       parts: Object.keys(song.parts ?? {}),
-      onEnded: () => { setPlaying(false); countPlay(); counted.current = false; paint(0, true) },
+      onEnded: () => { flushPractice(); setPlaying(false); countPlay(); counted.current = false; paint(0, true) },
     });
+    e.startIn(startKey);
     e.userOffsetMs = readOffset();
     setOffset(e.userOffsetMs);
     engine.current = e;
     setEng(e);
-    return () => { cancelAnimationFrame(raf.current); mic.current?.stop(); mic.current = null; e.dispose(); engine.current = null; setEng(null) };
+    return () => { flushPractice(); cancelAnimationFrame(raf.current); mic.current?.stop(); mic.current = null; e.dispose(); engine.current = null; setEng(null) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song.id, song.hasGuide]);
 
@@ -181,7 +208,7 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
       lastLine.current = li;
       if (mic.current && done >= 0 && li === done + 1 && rollNotesRef.current.length) {
         const score = accuracy(samples.current, rollNotesRef.current, keyRef.current, lyr[done].start, lyr[done].end + 0.2);
-        if (score !== null) setFeedback({ line: done, score });
+        if (score !== null) { setFeedback({ line: done, score }); sung.current.sum += score; sung.current.n++ }
       }
     }
     if (e.playing) raf.current = requestAnimationFrame(loop);
@@ -192,9 +219,10 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
     if (!e) return;
     setError('');
     try {
-      if (e.playing) { e.pause(); setPlaying(false); cancelAnimationFrame(raf.current); return }
+      if (e.playing) { e.pause(); setPlaying(false); cancelAnimationFrame(raf.current); flushPractice(); return }
       if (!ready) { await e.prepare(setLoading); setDuration(e.duration); setReady(true) }
       await e.play();
+      sung.current.since = Date.now();
       setPlaying(true);
       cancelAnimationFrame(raf.current);
       raf.current = requestAnimationFrame(loop);
@@ -304,6 +332,11 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
           <b className="num">{key > 0 ? `+${key}` : key}</b>
           <button onClick={() => changeKey(key + 1)} disabled={busy || key >= maxKey} aria-label={t('player.keyUp')}>♯</button>
         </div>
+        {my && host.signedIn && (my.plus
+          ? savedKey === key
+            ? <button className="mykey on" onClick={() => saveMyKey(null)} aria-pressed="true" title={t('mykey.clear')}>★ {t('mykey.saved')}</button>
+            : <button className="mykey" onClick={() => saveMyKey(key)} aria-pressed="false">☆ {t('mykey.save')}</button>
+          : <a className="btn mykey" href="/pricing" title={t('mykey.plusHint')}>☆ {t('mykey.save')} · Plus</a>)}
         {song.hasGuide && (
           <label className="mini vol">{t('practice.guideVol')}
             <input type="range" min={0} max={1} step={0.05} value={guideVol} onChange={e => { const v = Number(e.target.value); setGuideVol(v); savePractice({ guideVol: v }) }} aria-label={t('practice.guideVol')} />
@@ -379,7 +412,7 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
       {song.melody.length > 0 && (
         <details>
           <summary className="note">{t('coach.summary')}</summary>
-          <KeyCoach melody={song.melody} keys={song.keys} currentKey={key} getCtx={() => engine.current?.audioContext() ?? null} onApply={k => changeKey(k)} />
+          <KeyCoach melody={song.melody} keys={song.keys} currentKey={key} account={host.signedIn ? my?.range ?? null : undefined} sync={host.signedIn} getCtx={() => engine.current?.audioContext() ?? null} onApply={k => changeKey(k)} />
         </details>
       )}
       <details>
