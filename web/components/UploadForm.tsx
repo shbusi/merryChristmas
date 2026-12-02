@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LOCALE_NAMES, LOCALES } from '@/lib/i18n/locales';
+import SyncEditor from './SyncEditor';
 import TrackEditor, { emptyTrack, type TrackDraft } from './TrackEditor';
 import { useI18n } from './I18nProvider';
 
@@ -31,6 +32,9 @@ export default function UploadForm({ creatorName, defaultName }: { creatorName: 
   const [rights, setRights] = useState('pd');
   const [lang, setLang] = useState<string>(locale);
   const [tracks, setTracks] = useState<TrackDraft[]>([]);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const lrcRef = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!job || job.status !== 'processing') return;
@@ -63,7 +67,7 @@ export default function UploadForm({ creatorName, defaultName }: { creatorName: 
   const failMsg = (code?: string) => (code && /^upload\.\w+$/.test(code) ? t(`err.${code}`) : code ?? '');
 
   return (
-    <form className="panel steps-form" onSubmit={submit} noValidate>
+    <form ref={formRef} className="panel steps-form" onSubmit={submit} noValidate>
       <fieldset>
         <legend><span className="n">1</span>{t('upload.s1')}</legend>
         <label htmlFor="title">{t('upload.title')}<input id="title" name="title" required placeholder={t('upload.title.ph')} /></label>
@@ -100,7 +104,18 @@ export default function UploadForm({ creatorName, defaultName }: { creatorName: 
             {LOCALES.map(l => <option key={l} value={l}>{LOCALE_NAMES[l]}</option>)}
           </select>
         </label>
-        <label htmlFor="lrc">{t('upload.lrc')}<textarea id="lrc" name="lrc" required spellCheck={false} lang={lang} placeholder={'[00:04.00]…\n[00:08.50]…'} /></label>
+        <div className="sync-box">
+          <div className="panel-head">
+            <span><b>{t('sync.title')}</b> <span className="note">{t('sync.lede')}</span></span>
+            <button type="button" aria-expanded={syncOpen} onClick={() => setSyncOpen(!syncOpen)}>{syncOpen ? t('sync.close') : t('sync.open')}</button>
+          </div>
+          {syncOpen && (
+            <SyncEditor lang={lang}
+              getAudio={() => (formRef.current?.elements.namedItem('mr') as HTMLInputElement | null)?.files?.[0] ?? null}
+              onApply={lrc => { if (lrcRef.current) lrcRef.current.value = lrc; setSyncOpen(false); lrcRef.current?.focus() }} />
+          )}
+        </div>
+        <label htmlFor="lrc">{t('upload.lrc')}<textarea ref={lrcRef} id="lrc" name="lrc" required spellCheck={false} lang={lang} placeholder={'[00:04.00]…\n[00:08.50]…'} /></label>
         <label className="check"><input type="checkbox" name="attest" /> {t('upload.attest')}</label>
       </fieldset>
       <hr />
