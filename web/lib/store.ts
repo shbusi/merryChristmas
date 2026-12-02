@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import type { LyricLine } from './lyrics';
 import type { LedgerEntry } from './payouts';
+import type { LyricTrack } from './tracks';
 
 export type Rights = 'pd' | 'original';
 export type Song = {
@@ -21,6 +22,9 @@ export type Song = {
   hasGuide: boolean;
   durationSec: number;
   lyrics: LyricLine[];
+  lang: string;            // language of `lyrics` (a locale code)
+  titles?: Record<string, string>; // title per language, from tracks
+  tracks?: LyricTrack[];   // other-language lyrics on the same MR
   example?: boolean;       // seeded demo content
   createdAt: string;
 };
@@ -90,6 +94,15 @@ export const patchSong = (id: string, patch: Partial<Song>) => mutate(db => {
   if (!s) throw new Error(`song ${id} not found`);
   Object.assign(s, patch);
   return s;
+});
+
+/** Add a lyric track to an existing song (other languages on the same MR). */
+export const addTrack = (songId: string, track: LyricTrack) => mutate(db => {
+  const s = db.songs.find(x => x.id === songId);
+  if (!s) throw new Error('song not found');
+  (s.tracks ||= []).push(track);
+  if (track.title) (s.titles ||= {})[track.lang] = track.title;
+  return track;
 });
 
 // plays

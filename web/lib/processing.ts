@@ -23,7 +23,7 @@ function run(cmd: string, args: string[]): Promise<string> {
 export async function probeDuration(file: string): Promise<number> {
   const out = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]);
   const d = parseFloat(out);
-  if (!Number.isFinite(d) || d <= 0) throw new Error('오디오 길이를 읽을 수 없습니다.');
+  if (!Number.isFinite(d) || d <= 0) throw new Error('upload.duration');
   return Math.round(d * 1000) / 1000;
 }
 

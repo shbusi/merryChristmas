@@ -8,7 +8,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const songsRoot = path.join(MEDIA_DIR, 'songs');
 
-type Seed = { id: string; title: string; creatorName: string; rights: string; source: string; durationSec: number; lyrics: unknown[]; example: boolean };
+type Seed = { id: string; title: string; creatorName: string; rights: string; lang?: string; source: string; durationSec: number; lyrics: unknown[]; example: boolean };
 
 const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 db.songs ||= []; db.creators ||= []; db.ledger ||= []; db.subscriptions ||= []; db.plays ||= {};
@@ -28,8 +28,11 @@ for (const id of fs.readdirSync(songsRoot)) {
   }
   const song = {
     id, title: seed.title, creatorId: creator.id, creatorName: seed.creatorName, rights: seed.rights, source: seed.source,
-    status: 'ready', keys, hasGuide: true, durationSec: seed.durationSec, lyrics: seed.lyrics, example: seed.example,
+    status: 'ready', keys, hasGuide: true, durationSec: seed.durationSec, lyrics: seed.lyrics, lang: seed.lang ?? 'en', example: seed.example,
     createdAt: db.songs.find((s: { id: string }) => s.id === id)?.createdAt ?? new Date().toISOString(),
+    // keep lyric tracks people added; demo tracks are refreshed by sync_tracks.ts
+    tracks: db.songs.find((s: { id: string }) => s.id === id)?.tracks ?? [],
+    titles: db.songs.find((s: { id: string }) => s.id === id)?.titles ?? {},
   };
   const i = db.songs.findIndex((s: { id: string }) => s.id === id);
   if (i >= 0) db.songs[i] = song; else db.songs.push(song);

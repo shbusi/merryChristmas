@@ -24,6 +24,27 @@ npm run dev             # http://localhost:3000
 | 출력 지연(`outputLatency`)과 사용자 보정값(블루투스용)을 가사 시계에서 빼서 보정 | `position()`, 싱크 맞추기 슬라이더 |
 | AAC(m4a)로 인코딩해서 iOS Safari를 포함한 모든 브라우저에서 디코딩 가능. 재생은 사용자의 탭으로 시작 | `renderKeys()`, `togglePlay()` |
 
+## 다국어
+
+**화면 10개 언어:** 한국어 · English · 日本語 · Español · 繁體中文 · 简体中文 · Português (Brasil) · Filipino · Tiếng Việt · Bahasa Indonesia
+- 브라우저 언어(`Accept-Language`)로 자동 선택되고, 머리글의 🌐 메뉴에서 바꿀 수 있습니다. 선택한 언어는 `lang` 쿠키에 저장됩니다. 중국어는 zh-TW·HK이면 번체, 그 외에는 간체로 맞춥니다.
+- 문구는 `messages/<언어>.json`에 있습니다. 한국어(`ko.json`)가 원본이라, 다른 언어에 빠진 키는 한국어로 표시됩니다. API 오류 메시지도 요청한 사람의 언어로 돌려줍니다.
+- 금액은 미국 달러로 결제하되, 표시는 각 언어 형식을 따릅니다 (`$6.99`, `6,99 US$` 등).
+
+**가사 다국어 트랙** (`lib/tracks.ts`, `lib/lyric-view.ts`)
+- 곡 하나(반주 하나)에 여러 언어 가사를 붙입니다.
+  - **번역:** 원곡 한 줄마다 번역 한 줄. 노래방에서 원곡 아래 줄에 보입니다.
+  - **부를 가사:** 그 언어로 따라 부르는 가사. LRC로 시간을 직접 적거나, 원곡과 줄마다 음절 수를 맞춘 줄글을 올리면 원곡 음절 타이밍에 그대로 얹습니다 (`retime`).
+- 업로드할 때 함께 올리거나, 이미 있는 곡에 `/studio/track/<곡>`에서 다른 사람이 추가할 수 있습니다.
+- **저작권 확인은 가사 언어별로 받습니다.** "출판된 번역을 옮겼다"를 고르면 막힙니다. 원곡이 퍼블릭 도메인이어도 번역 가사는 따로 보호될 수 있기 때문입니다.
+
+**발음 표기** (`lib/i18n/`)
+- 한국어 → 로마자 자동 변환 (국어의 로마자 표기법, 연음·ㄹㄹ·비음화 반영): `주 은혜 놀라워` → `ju eunhye nollawo`
+- 일본어·중국어 → 가사에 `{漢字|かんじ}`, `{平安|píng'ān}`처럼 읽는 법을 달면 글자 위에 작게 표시됩니다(ruby). 일본어는 로마자 줄도 자동으로 만듭니다.
+- 노래방, OBS 자막, 프로젝터, 직접 송출 화면 모두 같은 설정(부를 가사, 아래 줄 언어, 발음 표기)을 따릅니다. 인도자가 바꾸면 연결된 화면이 같이 바뀝니다.
+
+**데모 가사:** `content/tracks/<곡>/<언어>.<translation|sing>.txt`. `npm run content:sync`로 카탈로그에 반영하며, 업로드와 같은 검사(줄 수, 음절 수, 권리)를 거칩니다. 데모 번역은 찬송가집 번역을 옮기지 않고 새로 쓴 것입니다. 기계 번역 초안이므로 출시 전에 각 언어 원어민의 검수가 필요합니다.
+
 ## 방송 연결
 
 찬양 화면 아래의 **방송 연결** 패널에서 씁니다.
@@ -59,6 +80,7 @@ app/
   studio/page.tsx          업로드 (MR + 가이드 + LRC 가사, 권리 선언)
   creators/page.tsx        정산 현황, 정산 수단 등록, 운영자 정산 실행
   pricing/page.tsx         구독 (Stripe / PayPal)
+  studio/track/[id]        이미 있는 곡에 다른 언어 가사 추가
   live/[id]/page.tsx       OBS 자막 · 프로젝터 화면 (세션을 따라가는 화면)
   api/live/*               시계 동기화, 세션 생성, 상태 전송, SSE, 중계 토큰
   media/[...path]          로컬 음원 서빙 (R2를 쓰면 미사용)
@@ -77,6 +99,10 @@ lib/
   processing.ts            ffmpeg: loudnorm, rubberband, AAC
   payments/                stripe.ts, paypal.ts, record.ts
   live/                    timeline(시계·위치), hub(세션), canvas(송출 화면), destinations(RTMP), token
+  i18n/                    locales(언어 협상), core(t·금액 형식), server, romanize(한국어), kana(일본어), ruby, pron
+  tracks.ts · lyric-view.ts · track-input.ts   다국어 가사 트랙, 화면에 보일 줄 계산, 업로드 검사
+messages/                  화면 문구 10개 언어
+content/tracks/            데모 곡의 다국어 가사
 relay/
   server.ts                WebSocket → ffmpeg → RTMP 다중 송출 중계 서버
 scripts/
@@ -112,6 +138,6 @@ scripts/
 ## 테스트
 
 ```bash
-npm test          # 가사 파서, 수수료, 로열티, 잔액, 방송 시계·RTMP 주소·토큰·가사 와이프 (16개)
+npm test          # 가사·수수료·로열티·방송·언어 협상·로마자·가나·루비·트랙 검사 (24개)
 npm run typecheck
 ```

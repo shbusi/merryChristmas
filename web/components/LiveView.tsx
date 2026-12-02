@@ -1,19 +1,26 @@
 'use client';
 // Follower screen for a live session: OBS overlay (transparent) or projector/TV screen.
-// Follows the controller's clock; with audio=1 it also plays the MR itself in sync.
-import { useEffect, useRef, useState } from 'react';
+// Follows the controller's clock and lyric view; with audio=1 it also plays the MR in sync.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KaraokeEngine } from '@/lib/audio/engine';
+import { creatorLabel } from '@/lib/display';
 import { lineAt, type LyricLine } from '@/lib/lyrics';
+import { buildView } from '@/lib/lyric-view';
 import { mediaUrl } from '@/lib/media-url';
 import { clockOffset, IDLE, needsResync, positionAt, type LiveState } from '@/lib/live/timeline';
+import { titleIn, type LyricTrack } from '@/lib/tracks';
+import RubyText from './RubyText';
+import { useI18n } from './I18nProvider';
 
-type Song = { id: string; title: string; creatorName: string; hasGuide: boolean; lyrics: LyricLine[] };
+type Song = { id: string; title: string; creatorName: string; hasGuide: boolean; lyrics: LyricLine[]; lang: string; titles?: Record<string, string>; tracks?: LyricTrack[] };
 type Props = { sessionId: string; view: 'overlay' | 'screen'; audio: boolean; offsetMs: number };
 
 const START_LEAD = 0.12; // seconds the follower's audio needs to start; seek slightly ahead
 
 export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
+  const { t, locale } = useI18n();
   const [song, setSong] = useState<Song | null>(null);
+  const [lv, setLv] = useState({ track: 'original', sub: null as string | null, pron: false });
   const [conn, setConn] = useState<'connecting' | 'ok' | 'lost' | 'missing'>('connecting');
   const [needTap, setNeedTap] = useState(false);
   const state = useRef<LiveState>(IDLE);
@@ -23,6 +30,10 @@ export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
   const lineEls = useRef<HTMLDivElement[]>([]);
   const countRef = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
+
+  const lines = useMemo(() => (song ? buildView({ ...song, lang: song.lang ?? 'en' }, lv) : null), [song, lv]);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
 
   // clock sync now and every minute
   useEffect(() => {
@@ -36,8 +47,8 @@ export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
       if (!stop && samples.length) offset.current = clockOffset(samples);
     };
     sync();
-    const t = setInterval(sync, 60_000);
-    return () => { stop = true; clearInterval(t) };
+    const tm = setInterval(sync, 60_000);
+    return () => { stop = true; clearInterval(tm) };
   }, []);
 
   // state stream
@@ -48,12 +59,12 @@ export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
       if (s.rev < state.current.rev) return;
       state.current = s;
       setConn('ok');
+      setLv(v => (v.track === s.track && v.sub === s.sub && v.pron === s.pron ? v : { track: s.track ?? 'original', sub: s.sub ?? null, pron: !!s.pron }));
       if (s.songId && s.songId !== songRef.current?.id) loadSong(s.songId);
       follow();
     });
     es.addEventListener('ping', () => setConn('ok'));
     es.onerror = () => {
-      // 404 closes the stream for good; otherwise EventSource reconnects by itself.
       if (es.readyState === EventSource.CLOSED) { setConn('missing'); return }
       setConn('lost');
     };
@@ -98,28 +109,27 @@ export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
 
   // render loop: DOM classes only
   useEffect(() => {
-    let raf = 0, lastLine = -2, lastSyl = -2, lastResync = 0;
+    let raf = 0, lastLine = -2, lastSyl = -2, lastResync = 0, lastLines: unknown = null;
     const loop = () => {
-      const s = songRef.current;
-      if (s) {
+      const l = linesRef.current;
+      if (l) {
         const now = Date.now() + offset.current;
-        const t = (engine.current?.playing ? engine.current.position() : positionAt(state.current, now)) - offsetMs / 1000;
-        const li = lineAt(s.lyrics, t);
-        const syl = li < 0 ? -1 : s.lyrics[li].syllables.findLastIndex(x => x.start <= t);
-        if (li !== lastLine || syl !== lastSyl) {
+        const tt = (engine.current?.playing ? engine.current.position() : positionAt(state.current, now)) - offsetMs / 1000;
+        const li = lineAt(l.lyrics, tt);
+        const syl = li < 0 ? -1 : l.lyrics[li].syllables.findLastIndex(x => x.start <= tt);
+        if (li !== lastLine || syl !== lastSyl || l !== lastLines) {
           lineEls.current.forEach((el, i) => {
             if (!el) return;
-            const show = li < 0 ? i === 0 : i === li || i === li + 1;
-            el.hidden = !show;
-            el.className = 'live-line' + (i === li ? ' now' : ' next');
+            el.hidden = !(li < 0 ? i === 0 : i === li || i === li + 1);
+            el.className = 'live-group' + (i === li ? ' now' : ' next');
             el.querySelectorAll<HTMLSpanElement>('.syl').forEach((sp, j) => {
               sp.className = i < li ? 'syl done' : i > li ? 'syl' : j < syl ? 'syl done' : j === syl ? 'syl on' : 'syl';
             });
           });
-          lastLine = li; lastSyl = syl;
+          lastLine = li; lastSyl = syl; lastLines = l;
         }
-        const first = s.lyrics[0]?.start ?? 0;
-        if (countRef.current) countRef.current.textContent = state.current.playing && t < first ? `♪ 전주 · ${Math.ceil(first - t)}` : '';
+        const first = l.lyrics[0]?.start ?? 0;
+        if (countRef.current) countRef.current.textContent = state.current.playing && tt < first ? t('player.intro', { n: Math.ceil(first - tt) }) : '';
         if (engine.current && state.current.playing && now - lastResync > 2000) { lastResync = now; follow() }
       }
       raf = requestAnimationFrame(loop);
@@ -134,23 +144,27 @@ export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
   return (
     <div className={`live-root ${view === 'overlay' ? 'live-overlay' : 'live-screen'}`}>
       {view === 'screen' && song && (
-        <div className="live-head"><b>찬양방</b><span>{song.title} · {song.creatorName.replace(/^예시:\s*/, '')}</span></div>
+        <div className="live-head"><b>{t('brand')}</b><span>{titleIn(song, locale)} · {creatorLabel(song.creatorName).name}</span></div>
       )}
       <div className="live-countin" ref={countRef} />
       <div className="live-lines">
-        {song?.lyrics.map((line, i) => (
-          <div key={`${song.id}-${i}`} className="live-line" hidden={i > 0} ref={el => { if (el) lineEls.current[i] = el }}>
-            {line.syllables.map((s, j) => <span key={j}><span className="syl">{s.text}</span>{s.space ? ' ' : ''}</span>)}
+        {lines?.lyrics.map((line, i) => (
+          <div key={`${song!.id}-${lv.track}-${i}`} className="live-group" hidden={i > 0} ref={el => { if (el) lineEls.current[i] = el }}>
+            <div className="live-line" lang={lines.lang}>
+              {line.syllables.map((s, j) => <span key={j}><span className="syl"><RubyText text={s.text} reading={lv.pron} /></span>{s.space ? ' ' : ''}</span>)}
+            </div>
+            {lines.pron[i] && <div className="live-pron">{lines.pron[i]}</div>}
+            {lines.sub[i] && <div className="live-sub" lang={lines.subLang ?? undefined}><RubyText text={lines.sub[i]!} reading={lv.pron} /></div>}
           </div>
         ))}
-        {!song && view === 'screen' && <div className="live-line now" style={{ fontSize: '3vw' }}>찬양 인도자가 곡을 고르면 가사가 여기에 나타납니다</div>}
+        {!song && view === 'screen' && <div className="live-line now" style={{ fontSize: '3vw' }}>{t('view.waiting')}</div>}
       </div>
       <div className={`live-status${conn !== 'ok' || needTap ? ' alert' : ''}`}>
-        {conn === 'connecting' && '연결 중…'}
-        {conn === 'lost' && '연결이 끊겨 다시 연결하는 중…'}
-        {conn === 'missing' && '방송 세션을 찾을 수 없습니다. 링크를 다시 복사하세요.'}
-        {needTap && <button onClick={() => { setNeedTap(false); follow() }}>소리 켜기</button>}
-        {view === 'screen' && <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>전체 화면</button>}
+        {conn === 'connecting' && t('view.connecting')}
+        {conn === 'lost' && t('view.lost')}
+        {conn === 'missing' && t('view.missing')}
+        {needTap && <button onClick={() => { setNeedTap(false); follow() }}>{t('view.soundOn')}</button>}
+        {view === 'screen' && <button onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>{t('view.fullscreen')}</button>}
       </div>
     </div>
   );

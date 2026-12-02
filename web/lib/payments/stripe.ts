@@ -23,7 +23,7 @@ export async function createTipCheckout(p: {
     mode: 'payment',
     line_items: [{
       quantity: 1,
-      price_data: { currency: 'usd', unit_amount: p.amountCents, product_data: { name: `후원: ${p.songTitle}` } },
+      price_data: { currency: 'usd', unit_amount: p.amountCents, product_data: { name: `Tip: ${p.songTitle}` } },
     }],
     payment_intent_data: {
       metadata: { kind: 'tip', songId: p.songId, creatorId: p.creatorId },
@@ -67,7 +67,7 @@ export async function connectOnboardingLink(creatorId: string, existingAccountId
 
 export async function transferToCreator(accountId: string, amountCents: number, idempotencyKey: string) {
   return stripe().transfers.create(
-    { amount: amountCents, currency: 'usd', destination: accountId, description: '찬양방 크리에이터 정산' },
+    { amount: amountCents, currency: 'usd', destination: accountId, description: 'Chanyang Room creator payout' },
     { idempotencyKey },
   );
 }

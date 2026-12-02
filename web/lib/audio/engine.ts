@@ -231,7 +231,7 @@ export class KaraokeEngine {
 
 async function fetchWithProgress(url: string, onProgress?: (p: number) => void): Promise<ArrayBuffer> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`음원을 불러오지 못했습니다 (${res.status})`);
+  if (!res.ok) throw new Error(`media fetch failed (${res.status})`);
   const total = Number(res.headers.get('content-length')) || 0;
   if (!res.body || !total || !onProgress) return res.arrayBuffer();
   const reader = res.body.getReader();

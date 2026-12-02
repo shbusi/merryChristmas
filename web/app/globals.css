@@ -169,3 +169,42 @@ details.fees summary { font-size: .82rem; color: var(--muted) }
 .admin-link { font-size: .82rem; color: var(--muted) }
 .live-panel > .stack { max-width: 760px }
 @media (min-width: 761px) { .studio-help { position: sticky; top: 76px } }
+
+/* i18n: language switcher, lyric view bar, translation / pronunciation lines */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.lang { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .85rem }
+.lang select { width: auto; padding: 4px 8px; background: var(--surface) }
+.view-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center }
+.view-bar:empty { display: none }
+label.mini { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: .82rem }
+label.mini select { width: auto; padding: 4px 8px }
+.lgroup { display: grid; gap: 2px; opacity: .75 }
+.lgroup.next { opacity: .9 }
+.lgroup.now { opacity: 1 }
+.lgroup .line { opacity: 1 }
+.lgroup.now .line { color: var(--ink) }
+.lgroup .pron { font-family: var(--body); font-size: .92rem; font-style: italic; color: var(--muted); letter-spacing: .01em }
+.lgroup .sub { font-family: var(--body); font-size: 1rem; color: var(--pine) }
+.lgroup:not(.now) .sub, .lgroup:not(.now) .pron { opacity: .85 }
+ruby rt { font-size: .5em; color: var(--muted); font-family: var(--body); font-weight: 400 }
+.track-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0 }
+.track-card legend { padding: 0 6px }
+
+/* scripts per language: Gowun Batang covers Hangul + Latin; CJK and Vietnamese fall back to good system faces */
+:lang(ja) { --display: "Noto Serif JP", "Noto Serif CJK JP", "Hiragino Mincho ProN", "Yu Mincho", serif; --body: "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif }
+:lang(zh-Hant) { --display: "Noto Serif TC", "Noto Serif CJK TC", "PMingLiU", serif; --body: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif }
+:lang(zh-Hans) { --display: "Noto Serif SC", "Noto Serif CJK SC", "Songti SC", "SimSun", serif; --body: "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif }
+:lang(vi) { --display: "Noto Serif", Georgia, serif; --body: "Noto Sans", "Segoe UI", system-ui, sans-serif }
+.lgroup .line:lang(ja), .lgroup .line:lang(zh-Hant), .lgroup .line:lang(zh-Hans), .lgroup .line:lang(vi) { font-family: var(--display) }
+
+/* live views: grouped line + pronunciation + translation */
+.live-group { display: grid; gap: .4vh }
+.live-group .live-line { color: rgba(244,241,230,.55) }
+.live-group.now .live-line { color: #F4F1E6 }
+.live-overlay .live-group .live-line { color: #FFFFFF }
+.live-pron { font: italic 500 2vw var(--body); color: rgba(244,241,230,.78) }
+.live-sub { font: 500 2.6vw var(--body); color: #7FD1A8 }
+.live-overlay .live-pron, .live-overlay .live-sub { text-shadow: 0 0 .15em #000, 0 0 .4em rgba(0,0,0,.8) }
+.live-group.next .live-line { font-size: 4.2vw }
+.live-group.next .live-pron, .live-group.next .live-sub { display: none }
+.live-root ruby rt { color: rgba(244,241,230,.75) }

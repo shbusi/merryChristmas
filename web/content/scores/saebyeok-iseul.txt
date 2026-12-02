@@ -1,6 +1,7 @@
 title: 새벽 이슬 같은
 creator: 예시: 이요셉 (자작곡)
 rights: original
+lang: ko
 source: 데모용 자작곡 샘플
 bpm: 96
 bar: 4

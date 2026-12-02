@@ -41,7 +41,7 @@ export async function createTipOrder(p: { amountCents: number; songId: string; s
     intent: 'CAPTURE',
     purchase_units: [{
       amount: { currency_code: 'USD', value: dollars(p.amountCents) },
-      description: `후원: ${p.songTitle}`.slice(0, 127),
+      description: `Tip: ${p.songTitle}`.slice(0, 127),
       custom_id: `tip:${p.songId}:${p.creatorId}`, // read back on capture; never trust the client for this
     }],
     application_context: { shipping_preference: 'NO_SHIPPING', brand_name: 'Chanyang Room' },
@@ -62,13 +62,13 @@ export const toCents = (v: string | undefined) => Math.round(parseFloat(v ?? '0'
 /** Batch payout to creators' PayPal emails. sender_batch_id makes retries safe. */
 export async function sendPayouts(batchId: string, items: { email: string; amountCents: number; creatorId: string }[]) {
   return api<{ batch_header: { payout_batch_id: string; batch_status: string } }>('POST', '/v1/payments/payouts', {
-    sender_batch_header: { sender_batch_id: batchId, email_subject: '찬양방 크리에이터 정산금이 도착했습니다' },
+    sender_batch_header: { sender_batch_id: batchId, email_subject: 'Your Chanyang Room creator payout' },
     items: items.map(i => ({
       recipient_type: 'EMAIL',
       receiver: i.email,
       amount: { currency: 'USD', value: dollars(i.amountCents) },
       sender_item_id: `${batchId}-${i.creatorId}`,
-      note: '찬양방 크리에이터 정산',
+      note: 'Chanyang Room creator payout',
     })),
   });
 }

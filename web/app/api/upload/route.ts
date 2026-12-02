@@ -1,3 +1,7 @@
+import { i18nForRequest } from '@/lib/i18n/server';
+import { isLocale } from '@/lib/i18n/locales';
+import { buildTrack, TrackError, type TrackInput } from '@/lib/track-input';
+import type { LyricTrack } from '@/lib/tracks';
 import { parseLrc } from '@/lib/lyrics';
 import { ensureCreator, newId, upsertSong, type Rights } from '@/lib/store';
 import { processSongInBackground, saveUpload } from '@/lib/songs';
@@ -7,8 +11,9 @@ const MAX_BYTES = 50 * 1024 * 1024;
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i;
 
 export async function POST(req: Request) {
+  const { t } = i18nForRequest(req);
   let form: FormData;
-  try { form = await req.formData() } catch { return fail('업로드 형식이 올바르지 않습니다.') }
+  try { form = await req.formData() } catch { return fail(t('err.upload.form')) }
 
   const title = String(form.get('title') ?? '').trim().slice(0, 120);
   const creatorName = String(form.get('creatorName') ?? '').trim().slice(0, 80);
@@ -18,18 +23,31 @@ export async function POST(req: Request) {
   const mr = form.get('mr');
   const guide = form.get('guide');
 
-  if (!title || !creatorName) return fail('곡 제목과 크리에이터 이름을 입력하세요.');
-  if (rights === 'licensed') return fail('기존 CCM 곡은 퍼블리셔 라이선스 계약 후에 열립니다.');
-  if (rights !== 'pd' && rights !== 'original') return fail('저작권 유형을 선택하세요.');
-  if (form.get('attest') !== 'on') return fail('업로드 권리 확인에 동의해야 게시할 수 있습니다.');
-  if (!(mr instanceof File) || mr.size === 0) return fail('MR 오디오 파일을 첨부하세요.');
+  if (!title || !creatorName) return fail(t('err.upload.titleCreator'));
+  if (rights === 'licensed') return fail(t('err.upload.licensed'));
+  if (rights !== 'pd' && rights !== 'original') return fail(t('err.upload.rights'));
+  if (form.get('attest') !== 'on') return fail(t('err.upload.attest'));
+  if (!(mr instanceof File) || mr.size === 0) return fail(t('err.upload.noMr'));
   for (const f of [mr, guide]) {
     if (!(f instanceof File) || f.size === 0) continue;
-    if (f.size > MAX_BYTES) return fail('오디오 파일은 50MB 이하만 올릴 수 있습니다.');
-    if (!AUDIO_EXT.test(f.name)) return fail('mp3, wav, m4a, aac, ogg, opus, flac 파일만 올릴 수 있습니다.');
+    if (f.size > MAX_BYTES) return fail(t('err.upload.tooBig'));
+    if (!AUDIO_EXT.test(f.name)) return fail(t('err.upload.type'));
   }
   const lyrics = parseLrc(lrc);
-  if (!lyrics.length) return fail('가사를 LRC 형식으로 입력하세요. 예: [00:05.00]주 은혜 놀라워');
+  if (!lyrics.length) return fail(t('err.upload.lrc'));
+  const lang = String(form.get('lang') ?? '');
+  if (!isLocale(lang)) return fail(t('err.upload.lang'));
+  // Optional extra-language tracks, checked before anything is written.
+  let inputs: TrackInput[] = [];
+  try { inputs = JSON.parse(String(form.get('tracks') ?? '[]')) } catch { return fail(t('err.upload.form')) }
+  if (!Array.isArray(inputs) || inputs.length > 12) return fail(t('err.track.tooMany'));
+  const tracks: LyricTrack[] = [];
+  try {
+    for (const input of inputs) tracks.push(buildTrack(input, { lang, lyrics }, { id: newId('tr'), by: creatorName }));
+  } catch (e) {
+    if (e instanceof TrackError) return fail(`${t('upload.track.n', { n: tracks.length + 1 })}: ${t(`err.${e.code}`, e.vars)}`);
+    throw e;
+  }
 
   const id = newId('s');
   const creator = await ensureCreator(creatorName);
@@ -38,7 +56,8 @@ export async function POST(req: Request) {
 
   await upsertSong({
     id, title, creatorId: creator.id, creatorName, rights: rights as Rights, source,
-    status: 'processing', keys: [], hasGuide: false, durationSec: 0, lyrics,
+    status: 'processing', keys: [], hasGuide: false, durationSec: 0, lyrics, lang, tracks,
+    titles: Object.fromEntries(tracks.filter(x => x.title).map(x => [x.lang, x.title!])),
     createdAt: new Date().toISOString(),
   });
   processSongInBackground(id, mrPath, guidePath);

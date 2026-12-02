@@ -195,6 +195,7 @@ def main():
             "title": meta["title"],
             "creatorName": meta["creator"],
             "rights": meta["rights"],
+            "lang": meta.get("lang", "en"),
             "source": meta.get("source", ""),
             "durationSec": dur,
             "lyrics": lyric_lines,

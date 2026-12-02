@@ -15,7 +15,7 @@ export function processSongInBackground(songId: string, mrPath: string, guidePat
     try {
       const dir = songDir(songId);
       const durationSec = await probeDuration(mrPath);
-      if (durationSec > 15 * 60) throw new Error('15분이 넘는 곡은 올릴 수 없습니다.');
+      if (durationSec > 15 * 60) throw new Error('upload.tooLong');
       const keys = await renderKeys(mrPath, dir, 'mr');
       if (guidePath) await renderKeys(guidePath, dir, 'guide');
       await uploadSongFolder(dir, songId);

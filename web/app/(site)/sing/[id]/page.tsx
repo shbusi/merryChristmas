@@ -5,7 +5,9 @@ import TipPanel from '@/components/TipPanel';
 import RightsPill from '@/components/RightsPill';
 import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { creatorLabel } from '@/lib/display';
+import { getI18n } from '@/lib/i18n/server';
 import { getSong } from '@/lib/store';
+import { titleIn } from '@/lib/tracks';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,20 +15,26 @@ export default async function SingPage({ params, searchParams }: { params: Promi
   const song = getSong((await params).id);
   if (!song || song.status !== 'ready') notFound();
   const { tip } = await searchParams;
+  const { t, locale } = await getI18n();
   const c = creatorLabel(song.creatorName);
+  const local = titleIn(song, locale);
   return (
     <>
       <div className="stack" style={{ gap: 4 }}>
-        <Link href="/" className="note" style={{ textDecoration: 'none' }}>← 곡 목록</Link>
-        <div className="row"><h1>{song.title}</h1><RightsPill rights={song.rights} /></div>
+        <Link href="/" className="note" style={{ textDecoration: 'none' }}>{t('sing.back')}</Link>
+        <div className="row"><h1 lang={local === song.title ? song.lang : locale}>{local}</h1><RightsPill rights={song.rights} /></div>
         <p className="note">
-          {c.name}{c.example && <> <span className="pill muted">예시</span></>}
+          {local !== song.title && <span lang={song.lang}>{song.title} · </span>}
+          {c.name}{c.example && <> <span className="pill muted">{t('common.example')}</span></>}
           {song.source ? ` · ${song.source}` : ''}
         </p>
       </div>
-      {tip === 'success' && <p className="banner" role="status">후원해 주셔서 감사합니다. 결제가 확인되면 크리에이터 정산에 반영됩니다.</p>}
+      {tip === 'success' && <p className="banner" role="status">{t('sing.tipThanks')}</p>}
       <div className="player">
-        <Player song={{ id: song.id, title: song.title, creatorName: song.creatorName, keys: song.keys, hasGuide: song.hasGuide, lyrics: song.lyrics, durationSec: song.durationSec }} />
+        <Player song={{
+          id: song.id, title: local, creatorName: song.creatorName, keys: song.keys, hasGuide: song.hasGuide,
+          lyrics: song.lyrics, durationSec: song.durationSec, lang: song.lang, tracks: song.tracks ?? [],
+        }} />
         <TipPanel
           songId={song.id}
           creatorName={song.creatorName}
@@ -34,6 +42,9 @@ export default async function SingPage({ params, searchParams }: { params: Promi
           paypalClientId={paypalEnabled() ? config.paypal.clientId! : null}
         />
       </div>
+      <p className="note">
+        {t('sing.addTrackPrompt')} <Link href={`/studio/track/${song.id}`}>{t('sing.addTrack')}</Link>
+      </p>
     </>
   );
 }

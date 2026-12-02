@@ -1,13 +1,17 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { usePayPalSdk } from './usePayPalSdk';
+import { useI18n } from './I18nProvider';
 
 type Props = { plan: 'personal' | 'church'; stripe: boolean; paypalClientId: string | null; paypalPlanId: string | null };
 
 export default function SubscribeButtons({ plan, stripe, paypalClientId, paypalPlanId }: Props) {
+  const { t } = useI18n();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const { sdk, failed } = usePayPalSdk(paypalClientId, 'subscription');
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     if (!sdk || !box.current || !paypalPlanId) return;
@@ -17,9 +21,9 @@ export default function SubscribeButtons({ plan, stripe, paypalClientId, paypalP
       onApprove: async ({ subscriptionID }) => {
         const r = await fetch('/api/pay/paypal/subscription', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscriptionId: subscriptionID }) });
         const j = await r.json();
-        setMsg(r.ok ? { ok: true, text: 'PayPal 구독이 시작되었습니다.' } : { ok: false, text: j.error });
+        setMsg(r.ok ? { ok: true, text: tRef.current('sub.paypalStarted') } : { ok: false, text: j.error });
       },
-      onError: () => setMsg({ ok: false, text: 'PayPal 구독 중 문제가 생겼습니다.' }),
+      onError: () => setMsg({ ok: false, text: tRef.current('sub.err.paypal') }),
     });
     const el = box.current;
     b.render(el).catch(() => {});
@@ -35,21 +39,21 @@ export default function SubscribeButtons({ plan, stripe, paypalClientId, paypalP
   async function card() {
     setMsg(null);
     try {
-      if (!stripe) { await post('/api/pay/demo', { kind: 'subscription', provider: 'stripe', plan }); setMsg({ ok: true, text: '구독했습니다 (데모 결제). 정산 화면의 로열티 풀에 반영됩니다.' }); return }
+      if (!stripe) { await post('/api/pay/demo', { kind: 'subscription', provider: 'stripe', plan }); setMsg({ ok: true, text: t('sub.demoDone') }); return }
       const j = await post('/api/pay/stripe/subscribe', { plan });
       window.location.href = j.url;
-    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : '결제를 시작하지 못했습니다.' }) }
+    } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : t('tip.err.start') }) }
   }
   async function demoPaypal() {
     setMsg(null);
-    try { await post('/api/pay/demo', { kind: 'subscription', provider: 'paypal', plan }); setMsg({ ok: true, text: 'PayPal로 구독했습니다 (데모 결제).' }) }
-    catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : '실패했습니다.' }) }
+    try { await post('/api/pay/demo', { kind: 'subscription', provider: 'paypal', plan }); setMsg({ ok: true, text: t('sub.demoDonePaypal') }) }
+    catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : t('common.failed') }) }
   }
 
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <button className="primary" onClick={card}>카드로 구독</button>
-      {paypalClientId && !failed ? <div ref={box} style={{ minHeight: 44 }} /> : <button onClick={demoPaypal}>PayPal로 구독</button>}
+      <button className="primary" onClick={card}>{t('sub.card')}</button>
+      {paypalClientId && !failed ? <div ref={box} style={{ minHeight: 44 }} /> : <button onClick={demoPaypal}>{t('sub.paypal')}</button>}
       {msg && <p className={msg.ok ? 'ok' : 'err'} role="status">{msg.text}</p>}
     </div>
   );

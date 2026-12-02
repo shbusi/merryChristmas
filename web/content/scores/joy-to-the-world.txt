@@ -1,6 +1,7 @@
 title: Joy to the World
 creator: 예시: Grace Worship NJ
 rights: pd
+lang: en
 source: Isaac Watts 1719 / Lowell Mason 1839 · 퍼블릭 도메인
 bpm: 200
 bar: 4

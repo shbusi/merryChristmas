@@ -7,11 +7,14 @@ export type LiveState = {
   guide: boolean;
   playing: boolean;
   position: number; // audible song position (s) at server time `at`
+  track: string;    // which lyrics are sung ('original' or a track id)
+  sub: string | null; // language shown under each line
+  pron: boolean;    // show pronunciation
   at: number;       // server epoch ms
   rev: number;      // increases with every update; stale updates are dropped
 };
 
-export const IDLE: LiveState = { songId: null, key: 0, guide: true, playing: false, position: 0, at: 0, rev: 0 };
+export const IDLE: LiveState = { songId: null, key: 0, guide: true, playing: false, position: 0, track: 'original', sub: null, pron: false, at: 0, rev: 0 };
 
 /** Song position at a given server time. */
 export function positionAt(s: LiveState, serverNowMs: number): number {

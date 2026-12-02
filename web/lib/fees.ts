@@ -5,9 +5,9 @@ export type Provider = 'stripe' | 'paypal' | 'demo';
 
 /** Published US standard rates (verify against your account before launch). */
 export const PROCESSING: Record<Provider, { pct: number; fixedCents: number; label: string }> = {
-  stripe: { pct: 0.029, fixedCents: 30, label: '카드 (Stripe) 2.9% + $0.30' },
+  stripe: { pct: 0.029, fixedCents: 30, label: 'Card (Stripe) 2.9% + $0.30' },
   paypal: { pct: 0.0349, fixedCents: 49, label: 'PayPal 3.49% + $0.49' },
-  demo: { pct: 0, fixedCents: 0, label: '데모 결제 (수수료 없음)' },
+  demo: { pct: 0, fixedCents: 0, label: 'Demo (no fees)' },
 };
 
 export const PLATFORM_TIP_TAKE = 0.15;
@@ -35,7 +35,7 @@ export function tipSplit(amountCents: number, provider: Provider): Split {
 
 export function assertTipAmount(amountCents: number): void {
   if (!Number.isInteger(amountCents) || amountCents < TIP_MIN_CENTS || amountCents > TIP_MAX_CENTS) {
-    throw new RangeError(`후원 금액은 $${TIP_MIN_CENTS / 100}~$${TIP_MAX_CENTS / 100} 사이여야 합니다.`);
+    throw new RangeError(`tip must be ${TIP_MIN_CENTS}..${TIP_MAX_CENTS} cents`);
   }
 }
 

@@ -1,6 +1,6 @@
 import LiveView from '@/components/LiveView';
 
-export const metadata = { title: '찬양방 방송 화면' };
+export const metadata = { title: 'Chanyang Room · Live' };
 
 export default async function LivePage({ params, searchParams }: {
   params: Promise<{ id: string }>;

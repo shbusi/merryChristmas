@@ -1,19 +1,25 @@
 import Link from 'next/link';
 import AdminPanel from '@/components/AdminPanel';
 import { paypalEnabled, stripeEnabled } from '@/lib/config';
+import { getI18n } from '@/lib/i18n/server';
 import { monthOf } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '운영자 정산 · 찬양방', robots: { index: false } };
+
+export async function generateMetadata() {
+  const { t } = await getI18n();
+  return { title: `${t('admin.title')} · ${t('brand')}`, robots: { index: false } };
+}
 
 // Not in the nav. Every action here is also checked server-side with ADMIN_TOKEN.
-export default function AdminPage() {
+export default async function AdminPage() {
+  const { t } = await getI18n();
   return (
     <>
       <div className="stack" style={{ gap: 6 }}>
-        <Link href="/creators" className="note" style={{ textDecoration: 'none' }}>← 크리에이터 정산</Link>
-        <h1>운영자 정산 도구</h1>
-        <p className="lede">매달 한 번, 순서대로 실행합니다. 월 마감은 같은 달에 두 번 할 수 없고, 지급은 미리보기로 금액을 확인한 뒤 실행하세요.</p>
+        <Link href="/creators" className="note" style={{ textDecoration: 'none' }}>← {t('nav.creators')}</Link>
+        <h1>{t('admin.title')}</h1>
+        <p className="lede">{t('admin.lede')}</p>
       </div>
       <div style={{ maxWidth: 640 }}>
         <AdminPanel month={monthOf()} live={{ stripe: stripeEnabled(), paypal: paypalEnabled() }} />

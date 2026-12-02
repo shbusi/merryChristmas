@@ -1,10 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { creatorLabel } from '@/lib/display';
+import { useI18n } from './I18nProvider';
 
 type C = { id: string; name: string; payoutMethod: 'stripe' | 'paypal' | null; paypalEmail: string };
 
 export default function PayoutSettings({ creators, stripe }: { creators: C[]; stripe: boolean }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [id, setId] = useState(creators[0]?.id ?? '');
   const current = creators.find(c => c.id === id);
@@ -20,30 +23,30 @@ export default function PayoutSettings({ creators, stripe }: { creators: C[]; st
 
   async function savePaypal(e: React.FormEvent) {
     e.preventDefault(); setMsg(null);
-    try { await post('/api/creators', { creatorId: id, paypalEmail: email }); setMsg({ ok: true, text: 'PayPal 정산 이메일을 저장했습니다.' }); router.refresh() }
-    catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : '저장하지 못했습니다.' }) }
+    try { await post('/api/creators', { creatorId: id, paypalEmail: email }); setMsg({ ok: true, text: t('payout.saved') }); router.refresh() }
+    catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : t('common.failed') }) }
   }
   async function connectStripe() {
     setMsg(null);
     try { const j = await post('/api/pay/stripe/connect', { creatorId: id }); window.location.href = j.url }
-    catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : 'Stripe 연결을 시작하지 못했습니다.' }) }
+    catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : t('common.failed') }) }
   }
 
-  if (!creators.length) return <div className="panel"><h3>정산 받을 곳 등록</h3><p className="note">곡을 올리면 크리에이터가 만들어집니다.</p></div>;
+  if (!creators.length) return <div className="panel"><h3>{t('payout.title')}</h3><p className="note">{t('payout.empty')}</p></div>;
   return (
     <form className="panel" onSubmit={savePaypal}>
-      <h3>정산 받을 곳 등록</h3>
-      <label htmlFor="who">크리에이터
+      <h3>{t('payout.title')}</h3>
+      <label htmlFor="who">{t('payout.creator')}
         <select id="who" value={id} onChange={e => { setId(e.target.value); setEmail(creators.find(c => c.id === e.target.value)?.paypalEmail ?? '') }}>
-          {creators.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {creators.map(c => { const l = creatorLabel(c.name); return <option key={c.id} value={c.id}>{l.name}{l.example ? ` (${t('common.example')})` : ''}</option> })}
         </select>
       </label>
-      <label htmlFor="ppEmail">PayPal 이메일 (한국 PayPal 계정도 가능)<input id="ppEmail" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" /></label>
+      <label htmlFor="ppEmail">{t('payout.paypalEmail')}<input id="ppEmail" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" /></label>
       <div className="row">
-        <button type="submit" className="primary">PayPal로 받기</button>
-        <button type="button" onClick={connectStripe} disabled={!stripe} title={stripe ? '' : 'STRIPE_SECRET_KEY 설정 후 사용 가능'}>Stripe 계좌 연결 (미국 은행)</button>
+        <button type="submit" className="primary">{t('payout.usePaypal')}</button>
+        <button type="button" onClick={connectStripe} disabled={!stripe} title={stripe ? '' : t('payout.stripeOff')}>{t('payout.useStripe')}</button>
       </div>
-      <p className="note">Stripe Connect는 미국 은행 계좌와 SSN 또는 ITIN이 필요합니다. 미국 밖 크리에이터는 PayPal을 쓰세요. 지금은 로그인 기능이 없는 데모이므로, 출시 전에 본인 확인을 붙여야 합니다.</p>
+      <p className="note">{t('payout.help')}</p>
       {msg && <p className={msg.ok ? 'ok' : 'err'} role="status">{msg.text}</p>}
     </form>
   );

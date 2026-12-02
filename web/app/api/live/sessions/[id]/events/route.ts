@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const initial = getState(id);
-  if (!initial) return new Response('세션이 없습니다', { status: 404 });
+  if (!initial) return new Response('session not found', { status: 404 });
   const enc = new TextEncoder();
   let cleanup = () => {};
   const stream = new ReadableStream({

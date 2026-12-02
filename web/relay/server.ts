@@ -60,7 +60,7 @@ wss.on('connection', (ws: WebSocket) => {
   let counted = false;
   const startTimer = setTimeout(() => { if (!started) ws.close(4000, 'start timeout') }, 10_000);
 
-  const finish = (msg?: { type: string; message?: string }) => {
+  const finish = (msg?: { type: string; code?: string; detail?: string }) => {
     clearTimeout(startTimer);
     if (msg) send(ws, msg);
     if (ff) { const p = ff; ff = null; p.stdin.end(); setTimeout(() => p.kill('SIGKILL'), 5000).unref() }
@@ -70,18 +70,18 @@ wss.on('connection', (ws: WebSocket) => {
 
   ws.on('message', (data: Buffer, isBinary: boolean) => {
     if (!started) {
-      if (isBinary) return finish({ type: 'error', message: '시작 메시지가 먼저 와야 합니다.' });
+      if (isBinary) return finish({ type: 'error', code: 'relay.protocol' });
       let m: { type?: string; token?: string; destinations?: Destination[] };
-      try { m = JSON.parse(data.toString()) } catch { return finish({ type: 'error', message: '잘못된 메시지입니다.' }) }
-      if (m.type !== 'start') return finish({ type: 'error', message: '잘못된 메시지입니다.' });
+      try { m = JSON.parse(data.toString()) } catch { return finish({ type: 'error', code: 'relay.protocol' }) }
+      if (m.type !== 'start') return finish({ type: 'error', code: 'relay.protocol' });
       const okToken = SECRET ? verifyRelayToken(String(m.token ?? ''), SECRET) : m.token === 'dev';
-      if (!okToken) return finish({ type: 'error', message: '송출 권한이 만료되었습니다. 다시 시도하세요.' });
-      if (active >= MAX_STREAMS) return finish({ type: 'error', message: '지금은 송출 서버가 가득 찼습니다. 잠시 후 다시 시도하세요.' });
+      if (!okToken) return finish({ type: 'error', code: 'relay.token' });
+      if (active >= MAX_STREAMS) return finish({ type: 'error', code: 'relay.full' });
       const dests = Array.isArray(m.destinations) ? m.destinations.slice(0, MAX_DESTINATIONS) : [];
       let outputs: string[];
-      try { outputs = dests.map(d => ingestUrl(d, ALLOW_CUSTOM)) } catch (e) { return finish({ type: 'error', message: (e as Error).message }) }
+      try { outputs = dests.map(d => ingestUrl(d, ALLOW_CUSTOM)) } catch (e) { return finish({ type: 'error', code: (e as Error).message }) }
       if (DEV_FILE_DIR) outputs.push(path.join(DEV_FILE_DIR, `stream-${Date.now()}.flv`));
-      if (!outputs.length) return finish({ type: 'error', message: '송출할 곳이 없습니다.' });
+      if (!outputs.length) return finish({ type: 'error', code: 'relay.noDest' });
 
       started = true; counted = true; active++;
       clearTimeout(startTimer);
@@ -102,15 +102,15 @@ wss.on('connection', (ws: WebSocket) => {
       });
       ff.stderr.on('data', (chunk: Buffer) => {
         const msg = scrub(chunk.toString().trim());
-        if (msg) { console.warn(`[relay] ffmpeg: ${msg}`); send(ws, { type: 'warning', message: `송출 경고: ${msg.slice(0, 200)}` }) }
+        if (msg) { console.warn(`[relay] ffmpeg: ${msg}`); send(ws, { type: 'warning', code: 'relay.warning', detail: msg.slice(0, 200) }) }
       });
       ff.stdin.on('error', () => { /* ffmpeg exited; handled below */ });
-      ff.on('close', (code: number | null) => { console.log(`[relay] ffmpeg exited ${code}`); finish({ type: 'ended', message: code ? `송출이 중단되었습니다 (코드 ${code}).` : undefined }) });
+      ff.on('close', (code: number | null) => { console.log(`[relay] ffmpeg exited ${code}`); finish(code ? { type: 'ended', code: 'relay.stopped', detail: String(code) } : { type: 'ended' }) });
       send(ws, { type: 'ready', outputs: dests.map(d => d.platform) });
       return;
     }
     if (!isBinary || !ff) return;
-    if (ff.stdin.writableLength > MAX_BUFFERED) return finish({ type: 'error', message: '서버 처리가 밀려 송출을 멈췄습니다. 인터넷 연결이나 서버 사양을 확인하세요.' });
+    if (ff.stdin.writableLength > MAX_BUFFERED) return finish({ type: 'error', code: 'relay.backlog' });
     ff.stdin.write(data);
   });
 
