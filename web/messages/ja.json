@@ -690,5 +690,8 @@
   "pricing.personal.f5": "曲ごとにマイキーを保存",
   "pricing.personal.f6": "練習記録 · 音程の正確さの変化",
   "pricing.church.f5": "礼拝の曲順（セットリスト）作成 · 曲ごとのキー指定",
-  "pricing.church.f6": "個人プランの特典をすべて含む"
+  "pricing.church.f6": "個人プランの特典をすべて含む",
+  "home.search": "曲名で探す",
+  "home.search.none": "該当する曲がありません",
+  "home.search.count": "{n}曲"
 }

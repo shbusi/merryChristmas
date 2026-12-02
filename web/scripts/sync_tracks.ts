@@ -25,7 +25,7 @@ for (const song of db.songs) {
   if (!fs.existsSync(dir)) continue;
   // Demo tracks are rebuilt from files each time; user-added tracks are kept.
   song.tracks = (song.tracks ?? []).filter((t: { example?: boolean }) => !t.example);
-  song.titles = {};
+  song.titles ||= {};
   for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.txt')).sort()) {
     const m = /^([\w-]+)\.(translation|sing)\.txt$/.exec(file);
     if (!m) continue;

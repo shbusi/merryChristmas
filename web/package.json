@@ -8,9 +8,10 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types --no-warnings tests/*.test.ts",
-    "media:demo": "python3 scripts/render_demo_mr.py && node --experimental-strip-types --no-warnings scripts/make_keys.ts && npm run content:sync",
+    "media:demo": "python3 scripts/render_demo_mr.py && python3 scripts/render_hymns.py && node --experimental-strip-types --no-warnings scripts/make_keys.ts && npm run content:sync",
     "media:upload-r2": "node --env-file-if-exists=.env.local scripts/upload-r2.mjs",
     "relay": "node --experimental-strip-types --no-warnings relay/server.ts",
+    "content:hymns": "python3 scripts/import_openhymnal.py",
     "content:sync": "node --experimental-strip-types --no-warnings scripts/sync_tracks.ts",
     "assets:avatar": "node scripts/fetch-avatar-assets.mjs"
   },

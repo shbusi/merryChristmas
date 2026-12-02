@@ -690,5 +690,8 @@
   "pricing.personal.f5": "为每首诗歌保存我的调",
   "pricing.personal.f6": "练习记录 · 音准准确度变化",
   "pricing.church.f5": "创建敬拜流程（歌单） · 指定各曲的调",
-  "pricing.church.f6": "包含个人方案的全部内容"
+  "pricing.church.f6": "包含个人方案的全部内容",
+  "home.search": "按歌名搜索",
+  "home.search.none": "没有找到符合的歌曲",
+  "home.search.count": "{n} 首"
 }

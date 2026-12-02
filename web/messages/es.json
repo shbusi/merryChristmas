@@ -690,5 +690,8 @@
   "pricing.personal.f5": "Tu tono guardado en cada canción",
   "pricing.personal.f6": "Registro de práctica · evolución de la afinación",
   "pricing.church.f5": "Orden del culto (repertorio) · tono para cada canción",
-  "pricing.church.f6": "Todo lo del plan Personal"
+  "pricing.church.f6": "Todo lo del plan Personal",
+  "home.search": "Buscar por título",
+  "home.search.none": "Ninguna canción coincide",
+  "home.search.count": "{n} canciones"
 }

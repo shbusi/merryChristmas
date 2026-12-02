@@ -690,5 +690,8 @@
   "pricing.personal.f5": "Your key saved for each song",
   "pricing.personal.f6": "Practice record · pitch accuracy over time",
   "pricing.church.f5": "Worship orders (setlists) with a key for each song",
-  "pricing.church.f6": "Everything in Personal"
+  "pricing.church.f6": "Everything in Personal",
+  "home.search": "Search songs by title",
+  "home.search.none": "No songs match",
+  "home.search.count": "{n} songs"
 }

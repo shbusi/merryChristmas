@@ -8,12 +8,14 @@ const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const songsRoot = path.join(MEDIA_DIR, 'songs');
 
-type Seed = { id: string; title: string; creatorName: string; rights: string; lang?: string; source: string; durationSec: number; lyrics: unknown[]; example: boolean; melody?: unknown[]; parts?: Record<string, unknown[]>; doPc?: number };
+type Seed = { titles?: Record<string, string>; id: string; title: string; creatorName: string; rights: string; lang?: string; source: string; durationSec: number; lyrics: unknown[]; example: boolean; melody?: unknown[]; parts?: Record<string, unknown[]>; doPc?: number };
 
 const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 db.songs ||= []; db.creators ||= []; db.ledger ||= []; db.subscriptions ||= []; db.plays ||= {};
 
+const only = new Set(process.argv.slice(2)); // ids to (re)render; none = all
 for (const id of fs.readdirSync(songsRoot)) {
+  if (only.size && !only.has(id)) continue;
   const dir = path.join(songsRoot, id);
   const seedFile = path.join(dir, 'seed.json');
   if (!fs.existsSync(seedFile)) continue;
@@ -38,7 +40,7 @@ for (const id of fs.readdirSync(songsRoot)) {
     createdAt: db.songs.find((s: { id: string }) => s.id === id)?.createdAt ?? new Date().toISOString(),
     // keep lyric tracks people added; demo tracks are refreshed by sync_tracks.ts
     tracks: db.songs.find((s: { id: string }) => s.id === id)?.tracks ?? [],
-    titles: db.songs.find((s: { id: string }) => s.id === id)?.titles ?? {},
+    titles: { ...(seed.titles ?? {}), ...(db.songs.find((s: { id: string }) => s.id === id)?.titles ?? {}) },
   };
   const i = db.songs.findIndex((s: { id: string }) => s.id === id);
   if (i >= 0) db.songs[i] = song; else db.songs.push(song);

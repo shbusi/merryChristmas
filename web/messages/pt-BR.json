@@ -690,5 +690,8 @@
   "pricing.personal.f5": "Seu tom salvo em cada música",
   "pricing.personal.f6": "Registro de prática · evolução da afinação",
   "pricing.church.f5": "Ordem do culto (repertório) · tom definido para cada música",
-  "pricing.church.f6": "Tudo do plano Pessoal"
+  "pricing.church.f6": "Tudo do plano Pessoal",
+  "home.search": "Buscar por título",
+  "home.search.none": "Nenhuma música encontrada",
+  "home.search.count": "{n} músicas"
 }

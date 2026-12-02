@@ -608,3 +608,7 @@ body:has(.live-screen) { background: radial-gradient(120% 80% at 50% -10%, #2E25
 .live-head b { color: var(--ink) }
 .live-head span { color: var(--muted) }
 .live-countin { color: var(--gold) }
+
+.song-filter { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center }
+.song-filter input { flex: 1 1 260px; max-width: 420px }
+.songs [hidden] { display: none }

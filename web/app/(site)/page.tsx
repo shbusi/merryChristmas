@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { IconCoins, IconGlobe, IconKey, IconPlay } from '@/components/Icons';
 import RightsPill from '@/components/RightsPill';
+import SongFilter from '@/components/SongFilter';
 import { creatorLabel, fmtDuration } from '@/lib/display';
 import { getI18n } from '@/lib/i18n/server';
 import { LOCALE_NAMES, isLocale } from '@/lib/i18n/locales';
@@ -60,6 +61,7 @@ export default async function Home() {
         </section>
       )}
       {songs.length > 0 && <h2 className="sec">{t('home.songs')}</h2>}
+      {songs.length > 8 && <SongFilter total={songs.length} />}
       {songs.length === 0 ? (
         <div className="empty">{t('home.empty')} <Link href="/studio">{t('nav.studio')}</Link></div>
       ) : (
@@ -70,7 +72,7 @@ export default async function Home() {
             const local = titleIn(s, locale);
             const langs = new Set([s.lang, ...(s.tracks ?? []).map(x => x.lang)]);
             return (
-              <Link key={s.id} href={`/sing/${s.id}`} className="song-card">
+              <Link key={s.id} href={`/sing/${s.id}`} className="song-card" data-q={[local, s.title, ...Object.values(s.titles ?? {}), c.name].join(' ').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’!?,.]/g, '')}>
                 <span className="card-top"><span className="dur num">{fmtDuration(s.durationSec)}</span><span className="playdot" aria-hidden="true"><IconPlay /></span></span>
                 <span className="t" lang={local === s.title ? s.lang : locale}>{local}</span>
                 <span className="m">

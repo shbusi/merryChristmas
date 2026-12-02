@@ -690,5 +690,8 @@
   "pricing.personal.f5": "Naka-save ang inyong key sa bawat awit",
   "pricing.personal.f6": "Tala ng pagsasanay · pagbabago ng pitch accuracy",
   "pricing.church.f5": "Daloy ng pagsamba (setlist) · key para sa bawat awit",
-  "pricing.church.f6": "Kasama ang lahat ng nasa Personal"
+  "pricing.church.f6": "Kasama ang lahat ng nasa Personal",
+  "home.search": "Maghanap ayon sa pamagat",
+  "home.search.none": "Walang tumugmang awit",
+  "home.search.count": "{n} awit"
 }

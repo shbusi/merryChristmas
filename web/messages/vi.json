@@ -690,5 +690,8 @@
   "pricing.personal.f5": "Lưu tông của bạn cho từng bài",
   "pricing.personal.f6": "Nhật ký luyện tập · thay đổi độ chính xác cao độ",
   "pricing.church.f5": "Tạo trình tự thờ phượng (danh sách bài) · chọn tông cho từng bài",
-  "pricing.church.f6": "Gồm mọi quyền lợi của gói Cá nhân"
+  "pricing.church.f6": "Gồm mọi quyền lợi của gói Cá nhân",
+  "home.search": "Tìm theo tên bài",
+  "home.search.none": "Không tìm thấy bài nào",
+  "home.search.count": "{n} bài"
 }

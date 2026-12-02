@@ -690,5 +690,8 @@
   "pricing.personal.f5": "Nada Anda tersimpan untuk setiap lagu",
   "pricing.personal.f6": "Catatan latihan · perubahan ketepatan nada",
   "pricing.church.f5": "Susunan ibadah (setlist) · nada untuk setiap lagu",
-  "pricing.church.f6": "Semua manfaat paket Pribadi"
+  "pricing.church.f6": "Semua manfaat paket Pribadi",
+  "home.search": "Cari berdasarkan judul",
+  "home.search.none": "Tidak ada lagu yang cocok",
+  "home.search.count": "{n} lagu"
 }

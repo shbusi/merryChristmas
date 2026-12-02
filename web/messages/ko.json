@@ -690,5 +690,8 @@
   "pricing.personal.f5": "곡마다 내 키 저장",
   "pricing.personal.f6": "연습 기록 · 음정 정확도 변화",
   "pricing.church.f5": "예배 순서(콘티) 만들기 · 곡별 키 지정",
-  "pricing.church.f6": "개인 구독 혜택 모두 포함"
+  "pricing.church.f6": "개인 구독 혜택 모두 포함",
+  "home.search": "곡 제목으로 찾기",
+  "home.search.none": "찾는 곡이 없습니다",
+  "home.search.count": "{n}곡"
 }
