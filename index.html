@@ -1,0 +1,586 @@
+<title>Chanyang Room</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: sticky header with tabs; each tab is one working view. Sing = song list + lyric stage. */
+:root {
+  --bg: #F3F6F3; --surface: #FFFFFF; --ink: #1A2721; --muted: #5A6A62;
+  --pine: #1E5A42; --pine-soft: #E1ECE6; --gold: #9A6A00; --gold-soft: #FBF1D9;
+  --line: #D8E1DB; --danger: #A33A2B; --ok: #2E7D4F;
+  --display: "Gowun Batang", "Nanum Myeongjo", Georgia, serif;
+  --body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1612; --surface: #16211B; --ink: #E6EEE9; --muted: #98AAA0;
+  --pine: #63BC94; --pine-soft: #1D3229; --gold: #E5B547; --gold-soft: #2E2714;
+  --line: #2A3A32; --danger: #E2806F; --ok: #6FCB95; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0E1612; --surface: #16211B; --ink: #E6EEE9; --muted: #98AAA0;
+  --pine: #63BC94; --pine-soft: #1D3229; --gold: #E5B547; --gold-soft: #2E2714;
+  --line: #2A3A32; --danger: #E2806F; --ok: #6FCB95; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6 }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface) }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line) }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-block: 12px }
+.brand { font-family: var(--display); font-size: 1.35rem; font-weight: 700; color: var(--pine); margin-right: auto }
+.brand small { font-family: var(--body); font-size: .72rem; font-weight: 500; color: var(--muted); margin-left: 8px; letter-spacing: .04em }
+nav { display: flex; gap: 4px; overflow-x: auto }
+nav a { padding: 6px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap }
+nav a[aria-current="page"] { background: var(--pine-soft); color: var(--pine) }
+nav a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
+main { padding-block: 24px 64px }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0 }
+h2 { font-size: 1.5rem }
+h3 { font-size: 1.1rem }
+p { margin: 0 }
+.lede { color: var(--muted); max-width: 65ch }
+.view { display: grid; gap: 20px }
+.eyebrow { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700 }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 14px }
+button.primary { background: var(--pine); border-color: var(--pine); color: var(--surface); font-weight: 700 }
+button.gold { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); font-weight: 700 }
+button:disabled { opacity: .45; cursor: not-allowed }
+input, select, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100% }
+textarea { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85rem; min-height: 170px }
+label { display: grid; gap: 4px; font-size: .85rem; font-weight: 500; color: var(--muted) }
+.pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--pine-soft); color: var(--pine) }
+.pill.orig { background: var(--gold-soft); color: var(--gold) }
+.pill.ex { background: transparent; border: 1px dashed var(--line); color: var(--muted) }
+.num { font-variant-numeric: tabular-nums }
+
+/* Sing view */
+.sing { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 760px) { .sing { grid-template-columns: minmax(0, 1fr) } }
+.songs { display: grid; gap: 8px }
+.song { text-align: left; display: grid; gap: 2px; padding: 12px 14px; border-radius: 10px }
+.song[aria-pressed="true"] { border-color: var(--pine); box-shadow: inset 3px 0 0 var(--pine) }
+.song .t { font-weight: 700; color: var(--ink) }
+.song .m { font-size: .8rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 18px; min-width: 0 }
+.stage-head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: baseline }
+.lyrics { display: grid; gap: 10px; padding-block: 12px; min-height: 220px }
+.line { font-family: var(--display); font-size: clamp(1.25rem, 3.2vw, 1.9rem); line-height: 1.35; color: var(--muted); transition: color .2s }
+.line.now { color: var(--ink) }
+.syl { transition: color .08s }
+.syl.done { color: var(--pine) }
+.syl.on { color: var(--gold); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
+.ctl { display: flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--muted) }
+.ctl b { min-width: 3.2em; text-align: center; color: var(--ink) }
+.ctl button { padding: 4px 10px }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden }
+.progress i { display: block; height: 100%; width: 0; background: var(--pine) }
+.tip { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.tip p { flex: 1 1 220px; color: var(--muted); font-size: .9rem }
+.toast { font-size: .85rem; color: var(--ok); min-height: 1.4em }
+
+/* Studio */
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 760px) { .studio { grid-template-columns: minmax(0, 1fr) } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; min-width: 0 }
+.rights { display: grid; gap: 8px }
+.rights label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-weight: 400 }
+.rights input { width: auto; margin-top: 5px }
+.rights label span { display: grid; gap: 2px }
+.rights small { color: var(--muted) }
+.check { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); font-weight: 400 }
+.check input { width: auto; margin-top: 5px }
+.err { color: var(--danger); font-size: .85rem; min-height: 1.3em }
+pre.help { margin: 0; background: var(--bg); border-radius: 8px; padding: 12px; font-size: .8rem; overflow-x: auto; white-space: pre }
+ol.steps { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--muted); font-size: .9rem }
+
+/* Tables & model */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface) }
+table { border-collapse: collapse; width: 100%; font-size: .9rem }
+th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap }
+th:first-child, td:first-child { text-align: left }
+thead th { font-size: .75rem; color: var(--muted); letter-spacing: .04em; font-weight: 700 }
+tbody tr:last-child td { border-bottom: 0 }
+tfoot td { font-weight: 700; border-top: 2px solid var(--line); border-bottom: 0 }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 2px }
+.kpi .v { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums }
+.kpi .l { font-size: .8rem; color: var(--muted) }
+.kpi.hl .v { color: var(--pine) }
+.model { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 760px) { .model { grid-template-columns: minmax(0, 1fr) } }
+.inputs { display: grid; gap: 12px }
+.bars { display: grid; gap: 8px }
+.bar-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 90px; gap: 10px; align-items: center; font-size: .85rem }
+.bar-row .track { height: 14px; background: var(--bg); border-radius: 4px; overflow: hidden }
+.bar-row .fill { height: 100%; border-radius: 4px }
+.note { font-size: .8rem; color: var(--muted) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<header>
+  <div class="wrap bar">
+    <div class="brand">찬양방 <small>CHANYANG ROOM · DEMO</small></div>
+    <nav aria-label="메뉴">
+      <a href="#sing">찬양하기</a>
+      <a href="#studio">크리에이터 스튜디오</a>
+      <a href="#creators">정산</a>
+      <a href="#model">수익 모델</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- SING -->
+  <section class="view" id="v-sing">
+    <div style="display:grid;gap:6px">
+      <h2>함께 부르는 찬양 노래방</h2>
+      <p class="lede">곡을 고르고 재생을 누르세요. 가이드 멜로디에 맞춰 가사가 음절 단위로 표시됩니다. 키와 템포는 인도자에 맞게 조절할 수 있습니다.</p>
+    </div>
+    <div class="sing">
+      <div class="songs" id="songList" role="list"></div>
+      <div class="stage">
+        <div class="stage-head">
+          <div style="display:grid;gap:2px">
+            <h3 id="stTitle">곡 선택</h3>
+            <span class="note" id="stMeta"></span>
+          </div>
+          <span id="stRights"></span>
+        </div>
+        <div class="progress"><i id="prog"></i></div>
+        <div class="lyrics" id="lyrics" aria-live="off"></div>
+        <div class="controls">
+          <button class="primary" id="playBtn">▶ 재생</button>
+          <div class="ctl">키 <button id="keyDown" aria-label="키 내리기">−</button><b id="keyVal" class="num">0</b><button id="keyUp" aria-label="키 올리기">+</button></div>
+          <div class="ctl">템포 <button id="tDown" aria-label="템포 느리게">−</button><b id="tVal" class="num">100%</b><button id="tUp" aria-label="템포 빠르게">+</button></div>
+          <div class="ctl">음색
+            <select id="voice" style="width:auto;padding:4px 8px">
+              <option value="triangle">오르간</option>
+              <option value="sine">플루트</option>
+              <option value="square">벨</option>
+            </select>
+          </div>
+        </div>
+        <div class="tip">
+          <p>이 반주가 은혜가 되었나요? 후원금은 플랫폼 수수료 15%와 결제 수수료를 뺀 금액이 크리에이터에게 지급됩니다.</p>
+          <button class="gold" data-tip="1">$1 후원</button>
+          <button class="gold" data-tip="5">$5 후원</button>
+          <button class="gold" data-tip="10">$10 후원</button>
+        </div>
+        <div class="toast" id="tipToast" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDIO -->
+  <section class="view" id="v-studio" hidden>
+    <div style="display:grid;gap:6px">
+      <h2>크리에이터 스튜디오</h2>
+      <p class="lede">반주자와 작곡가가 직접 곡을 올리는 곳입니다. MVP 단계에서는 저작권 문제가 없는 곡만 받습니다. 퍼블릭 도메인 찬송가 편곡과 본인의 자작곡이 해당됩니다.</p>
+    </div>
+    <div class="studio">
+      <form class="panel" id="upForm" novalidate>
+        <label for="fTitle">곡 제목<input id="fTitle" required placeholder="예: 내 영혼의 노래"></label>
+        <label for="fCreator">크리에이터 이름<input id="fCreator" required placeholder="예: 박찬양 (LA 새생명교회 반주자)"></label>
+        <div class="rights" role="radiogroup" aria-label="저작권 유형">
+          <span class="eyebrow">저작권 유형</span>
+          <label><input type="radio" name="rights" id="rPd" value="pd" checked><span><b>퍼블릭 도메인 곡의 편곡</b><small>1930년 이전 미국에서 출판된 찬송가와 캐럴 등. 편곡 부분의 권리는 올린 사람에게 있습니다.</small></span></label>
+          <label><input type="radio" name="rights" id="rOrig" value="original"><span><b>내 자작곡</b><small>작사와 작곡 모두 본인 소유. 공동 작곡자가 있다면 동의를 받은 경우에만 올리세요.</small></span></label>
+          <label><input type="radio" name="rights" id="rLic" value="licensed"><span><b>기존 CCM 곡 (라이선스 필요)</b><small>퍼블리셔 계약 전까지는 업로드가 막혀 있습니다.</small></span></label>
+        </div>
+        <label for="fSource">원곡 출처 / 메모<input id="fSource" placeholder="예: 1872년 출판, 작곡 Philip Bliss"></label>
+        <label for="fScore">가사와 멜로디<textarea id="fScore" required spellcheck="false"></textarea></label>
+        <label for="fBpm">템포 (BPM, 기본 단위 기준)<input id="fBpm" type="number" min="40" max="240" value="90"></label>
+        <label class="check"><input type="checkbox" id="fAttest"> 이 곡을 올릴 권리가 저에게 있음을 확인합니다. 허위로 올린 경우 DMCA 신고에 따라 삭제되고 수익이 회수될 수 있습니다.</label>
+        <div class="err" id="fErr" role="alert"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" id="fPreview">미리 듣기</button>
+          <button type="submit" class="primary">게시하기</button>
+        </div>
+      </form>
+      <div class="panel">
+        <h3>입력 형식</h3>
+        <p class="note">한 줄에 가사 한 소절을 쓰고, <code>|</code> 뒤에 음표를 적습니다. 음절은 띄어쓰기나 하이픈(-)으로 나눕니다. 한글 단어 안의 하이픈은 화면에 표시되지 않습니다. 음표는 <code>음이름옥타브/길이</code> 형식이고, 한 음절에 여러 음을 붙이려면 <code>+</code>로 잇습니다.</p>
+<pre class="help">Si-lent night | G4/3 A4/1 G4/2 E4/6
+할-렐-루-야 | C5/1 D5/1 E5/2 C5/4
+A-men | F4/2+E4/2 C4/4</pre>
+        <h3>게시 이후 처리 과정</h3>
+        <ol class="steps">
+          <li>오디오 핑거프린팅으로 기존 음원과 일치하는지 자동 확인 (정식 버전)</li>
+          <li>신앙 콘텐츠 가이드라인 검수</li>
+          <li>공개 후 재생 수에 따라 매월 로열티 풀에서 정산</li>
+          <li>후원금은 Stripe Connect를 통해 월 1회 지급, 미국 거주자는 1099 발행</li>
+        </ol>
+        <p class="note">이 데모에서는 올린 곡이 이 브라우저에만 저장됩니다.</p>
+        <div id="myUploads" style="display:grid;gap:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CREATORS -->
+  <section class="view" id="v-creators" hidden>
+    <div style="display:grid;gap:6px">
+      <h2>크리에이터 정산</h2>
+      <p class="lede">이번 달 재생 로열티와 후원 수익입니다. 재생 단가는 <a href="#model">수익 모델</a> 탭의 가정에서 계산됩니다. "예시"로 표시된 수치는 데모용 샘플이고, 이 브라우저에서 재생하거나 후원하면 숫자가 늘어납니다.</p>
+    </div>
+    <div class="kpis" id="payKpis"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>크리에이터</th><th>곡 수</th><th>재생</th><th>재생 로열티</th><th>후원 총액</th><th>수수료</th><th>지급 예정액</th></tr></thead>
+        <tbody id="payRows"></tbody>
+        <tfoot id="payFoot"></tfoot>
+      </table>
+    </div>
+    <p class="note">수수료 = 플랫폼 15% + 결제 수수료(2.9% + 건당 $0.30). 지급 최소액은 $10이며, 미달하면 다음 달로 이월됩니다.</p>
+  </section>
+
+  <!-- MODEL -->
+  <section class="view" id="v-model" hidden>
+    <div style="display:grid;gap:6px">
+      <h2>월 수익 모델</h2>
+      <p class="lede">구독료의 일정 비율을 크리에이터 로열티 풀로 떼어 재생 수에 비례해 나눕니다. 입력값을 바꾸면 바로 다시 계산됩니다. 같은 구조의 엑셀 모델은 저장소의 <code>model/revenue_model.xlsx</code>에 있습니다.</p>
+    </div>
+    <div class="model">
+      <form class="panel inputs" id="mForm">
+        <label for="mUsers">개인 유료 구독자 (명)<input id="mUsers" type="number" min="0" value="3000"></label>
+        <label for="mPrice">개인 구독료 ($/월)<input id="mPrice" type="number" min="0" step="0.5" value="6.99"></label>
+        <label for="mChurch">교회 단체 구독 (곳)<input id="mChurch" type="number" min="0" value="150"></label>
+        <label for="mChurchPrice">교회 구독료 ($/월)<input id="mChurchPrice" type="number" min="0" step="1" value="39"></label>
+        <label for="mPlays">월 총 재생 수<input id="mPlays" type="number" min="1" value="400000"></label>
+        <label for="mShare">크리에이터 풀 비율 (%)<input id="mShare" type="number" min="0" max="100" value="50"></label>
+        <label for="mTips">월 후원 총액 ($)<input id="mTips" type="number" min="0" value="12000"></label>
+        <label for="mTipCount">월 후원 건수<input id="mTipCount" type="number" min="0" value="2400"></label>
+        <label for="mOpex">월 운영비 ($: 서버, 인건비, 라이선스)<input id="mOpex" type="number" min="0" value="18000"></label>
+      </form>
+      <div style="display:grid;gap:16px;min-width:0">
+        <div class="kpis" id="mKpis"></div>
+        <div class="panel">
+          <h3>매출 1달러는 어디로 가는가</h3>
+          <div class="bars" id="mBars"></div>
+        </div>
+        <div class="table-wrap">
+          <table><tbody id="mTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('cy:' + k); return v ? JSON.parse(v) : d } catch { return d } },
+  set(k, v) { try { localStorage.setItem('cy:' + k, JSON.stringify(v)) } catch {} }
+};
+const usd = n => '$' + (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd0 = n => '$' + Math.round(n).toLocaleString('en-US');
+
+/* ---------- Songs: built-in public domain demos ---------- */
+const BUILTIN = [
+  { id: 'silent-night', title: 'Silent Night', creator: '예시: 김은혜 반주자', rights: 'pd', source: 'Franz Gruber, 1818 · 퍼블릭 도메인', bpm: 150, example: { plays: 18420, tips: 412, tipCount: 96 },
+    score: `Si-lent night, ho-ly night | G4/3+A4/1 G4/2 E4/6 G4/3+A4/1 G4/2 E4/6
+All is calm, all is bright | D5/4 D5/2 B4/6 C5/4 C5/2 G4/6
+Round yon Vir-gin, Mo-ther and Child | A4/4 A4/2 C5/3 B4/1 A4/2 G4/3 A4/1 G4/2+E4/6
+Ho-ly In-fant so ten-der and mild | A4/4 A4/2 C5/3 B4/1 A4/2 G4/3 A4/1 G4/2 E4/6
+Sleep in hea-ven-ly peace | D5/4 D5/2 F5/3 D5/1 B4/2 C5/6+E5/6
+Sleep in hea-ven-ly peace | C5/3 G4/1 E4/2 G4/3 F4/1 D4/2+C4/12` },
+  { id: 'joy-to-the-world', title: 'Joy to the World', creator: '예시: Grace Worship NJ', rights: 'pd', source: 'Isaac Watts 1719 / Lowell Mason 1839 · 퍼블릭 도메인', bpm: 200, example: { plays: 12950, tips: 238, tipCount: 61 },
+    score: `Joy to the world, the Lord is come | D5/4 C#5/3 B4/1 A4/6 G4/2 F#4/4 E4/4 D4/6
+Let earth re-ceive her King | A4/2 B4/6 B4/2 C#5/6 C#5/2 D5/10
+Let ev-ery heart pre-pare Him room | D5/2 D5/2 C#5/2 B4/2 A4/2 A4/3+G4/1 F#4/2 F#4/2+E4/2+D4/8` },
+  { id: 'amazing-grace', title: 'Amazing Grace', creator: '예시: 김은혜 반주자', rights: 'pd', source: 'John Newton 1779 / New Britain · 퍼블릭 도메인', bpm: 84, example: { plays: 22310, tips: 530, tipCount: 118 },
+    score: `A-maz-ing grace, how sweet the sound | D4/1 G4/2 B4/.5+G4/.5 B4/2 A4/1 G4/2 E4/1 D4/2
+That saved a wretch like me | D4/1 G4/2 B4/.5+G4/.5 B4/2 A4/1 D5/5
+I once was lost, but now am found | D5/1 D5/1.5+B4/.5 D5/1 B4/.5+G4/1.5 B4/1 A4/2 G4/1 E4/2+D4/1
+Was blind, but now I see | D4/1 G4/2 B4/.5+G4/.5 B4/2 A4/1 G4/5` },
+  { id: 'original-sample', title: '새벽 이슬 같은', creator: '예시: 이요셉 (자작곡)', rights: 'original', source: '데모용 자작곡 샘플', bpm: 96, example: { plays: 4210, tips: 186, tipCount: 40 },
+    score: `새-벽 이-슬 같-은 | E4/1 G4/1 A4/1 C5/2 A4/1 G4/2
+주-의 은-혜-로 | A4/1 C5/1 D5/2 E5/1 D5/3
+오-늘-도 나-를 | E5/1 D5/1 C5/2 A4/1 G4/3
+새-롭-게 하-소-서 | A4/1 G4/1 E4/1 D4/1 E4/2 C4/6` }
+];
+
+function parseNote(tok) {
+  const m = /^([A-Ga-g])([#b]?)(\d)\/(\d*\.?\d+)$/.exec(tok.trim());
+  if (!m) return null;
+  const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()];
+  const acc = m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0;
+  const beats = parseFloat(m[4]);
+  if (!(beats > 0)) return null;
+  return { midi: 12 * (+m[3] + 1) + base + acc, beats };
+}
+function parseScore(text) {
+  const lines = [];
+  const rows = text.split('\n').map(r => r.trim()).filter(Boolean);
+  if (!rows.length) throw new Error('가사와 멜로디를 한 줄 이상 입력하세요.');
+  rows.forEach((row, i) => {
+    const [lyr, mel] = row.split('|');
+    if (mel === undefined) throw new Error(`${i + 1}번째 줄에 | 구분자가 없습니다.`);
+    const syls = [];
+    lyr.trim().split(/\s+/).forEach(word => {
+      const parts = word.split('-');
+      parts.forEach((p, j) => syls.push({ text: p + (j < parts.length - 1 && !/[가-힣]$/.test(p) ? '-' : ''), space: j === parts.length - 1 }));
+    });
+    const groups = mel.trim().split(/\s+/).map(g => g.split('+').map(t => {
+      const n = parseNote(t);
+      if (!n) throw new Error(`${i + 1}번째 줄의 음표 "${t}"를 읽을 수 없습니다. 예: G4/2`);
+      return n;
+    }));
+    if (groups.length !== syls.length) throw new Error(`${i + 1}번째 줄: 음절 ${syls.length}개, 음표 묶음 ${groups.length}개로 수가 맞지 않습니다.`);
+    lines.push(syls.map((s, k) => ({ ...s, notes: groups[k] })));
+  });
+  return lines;
+}
+
+/* ---------- State ---------- */
+let uploads = store.get('uploads', []);
+let plays = store.get('plays', {});
+let tips = store.get('tips', []);
+const allSongs = () => [...BUILTIN, ...uploads];
+let current = BUILTIN[0];
+let key = 0, tempo = 1;
+
+const RIGHTS = { pd: ['퍼블릭 도메인 편곡', ''], original: ['자작곡', 'orig'] };
+function rightsPill(r) { const [t, c] = RIGHTS[r] || ['확인 필요', 'ex']; const s = document.createElement('span'); s.className = 'pill ' + c; s.textContent = t; return s }
+
+/* ---------- Sing view ---------- */
+function renderList() {
+  const list = $('#songList'); list.textContent = '';
+  allSongs().forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'song'; b.type = 'button'; b.setAttribute('role', 'listitem');
+    b.setAttribute('aria-pressed', String(s.id === current.id));
+    const t = document.createElement('span'); t.className = 't'; t.textContent = s.title;
+    const m = document.createElement('span'); m.className = 'm';
+    const c = document.createElement('span'); c.textContent = s.creator;
+    const p = document.createElement('span'); p.className = 'num'; p.textContent = '▶ ' + ((s.example?.plays || 0) + (plays[s.id] || 0)).toLocaleString();
+    m.append(rightsPill(s.rights), c, p);
+    b.append(t, m);
+    b.onclick = () => { stop(); current = s; key = 0; tempo = 1; renderList(); renderStage() };
+    list.append(b);
+  });
+}
+let lineEls = [];
+function renderStage() {
+  $('#stTitle').textContent = current.title;
+  $('#stMeta').textContent = current.creator + ' · ' + (current.source || '');
+  const r = $('#stRights'); r.textContent = ''; r.append(rightsPill(current.rights));
+  $('#keyVal').textContent = (key > 0 ? '+' : '') + key;
+  $('#tVal').textContent = Math.round(tempo * 100) + '%';
+  const box = $('#lyrics'); box.textContent = ''; lineEls = [];
+  let lines;
+  try { lines = parseScore(current.score) } catch (e) { box.textContent = e.message; return }
+  current._lines = lines;
+  lines.forEach(line => {
+    const d = document.createElement('div'); d.className = 'line';
+    const spans = line.map(s => {
+      const sp = document.createElement('span'); sp.className = 'syl'; sp.textContent = s.text;
+      d.append(sp); if (s.space) d.append(' ');
+      return sp;
+    });
+    box.append(d); lineEls.push({ el: d, spans });
+  });
+  $('#prog').style.width = '0';
+}
+
+/* ---------- Audio ---------- */
+let ctx = null, raf = 0, timeline = [], t0 = 0, total = 0;
+function stop() {
+  cancelAnimationFrame(raf);
+  if (ctx) { ctx.close().catch(() => {}); ctx = null }
+  $('#playBtn').textContent = '▶ 재생';
+  lineEls.forEach(l => { l.el.classList.remove('now'); l.spans.forEach(s => s.className = 'syl') });
+}
+function play(song, onEnd) {
+  stop();
+  const lines = song._lines || parseScore(song.score);
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { $('#tipToast').textContent = '이 브라우저는 오디오 재생을 지원하지 않습니다.'; return }
+  ctx = new AC();
+  const master = ctx.createGain(); master.gain.value = .22; master.connect(ctx.destination);
+  const spb = 60 / (song.bpm * tempo);
+  const wave = $('#voice').value;
+  t0 = ctx.currentTime + .25; let t = 0; timeline = [];
+  lines.forEach((line, li) => line.forEach((syl, si) => {
+    const start = t;
+    syl.notes.forEach(n => {
+      const dur = n.beats * spb;
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = wave; o.frequency.value = 440 * Math.pow(2, (n.midi + key - 69) / 12);
+      const a = t0 + t;
+      g.gain.setValueAtTime(0, a);
+      g.gain.linearRampToValueAtTime(1, a + .02);
+      g.gain.setValueAtTime(1, a + Math.max(.03, dur - .08));
+      g.gain.linearRampToValueAtTime(0, a + dur - .01);
+      o.connect(g); g.connect(master); o.start(a); o.stop(a + dur);
+      t += dur;
+    });
+    timeline.push({ li, si, start, end: t });
+  }));
+  total = t;
+  $('#playBtn').textContent = '■ 정지';
+  const tick = () => {
+    if (!ctx) return;
+    const now = ctx.currentTime - t0;
+    let curLine = -1;
+    timeline.forEach(ev => {
+      const sp = lineEls[ev.li]?.spans[ev.si]; if (!sp) return;
+      const cls = now >= ev.end ? 'syl done' : now >= ev.start ? 'syl on' : 'syl';
+      if (sp.className !== cls) sp.className = cls;
+      if (now >= ev.start) curLine = ev.li;
+    });
+    lineEls.forEach((l, i) => l.el.classList.toggle('now', i === curLine));
+    $('#prog').style.width = Math.min(100, Math.max(0, now / total * 100)) + '%';
+    if (now > total + .3) { stop(); $('#prog').style.width = '100%'; onEnd && onEnd(); return }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+$('#playBtn').onclick = () => {
+  if (ctx) return stop();
+  const song = current;
+  play(song, () => { plays[song.id] = (plays[song.id] || 0) + 1; store.set('plays', plays); renderList(); renderCreators() });
+};
+const retune = () => { const was = !!ctx; stop(); renderStage(); if (was) $('#playBtn').click() };
+$('#keyUp').onclick = () => { if (key < 6) { key++; retune() } };
+$('#keyDown').onclick = () => { if (key > -6) { key--; retune() } };
+$('#tUp').onclick = () => { if (tempo < 1.5) { tempo = +(tempo + .1).toFixed(2); retune() } };
+$('#tDown').onclick = () => { if (tempo > .6) { tempo = +(tempo - .1).toFixed(2); retune() } };
+document.querySelectorAll('[data-tip]').forEach(b => b.onclick = () => {
+  const amt = +b.dataset.tip;
+  tips.push({ id: current.id, amt, ts: Date.now() }); store.set('tips', tips);
+  const net = amt - amt * .15 - (amt * .029 + .3);
+  $('#tipToast').textContent = `${current.creator.replace('예시: ', '')}님께 ${usd(amt)} 후원했습니다 (데모 결제). 크리에이터 수령액은 ${usd(net)}입니다.`;
+  renderCreators();
+});
+
+/* ---------- Studio ---------- */
+$('#fScore').value = `내 영-혼 바-다 건-너 | C4/2 E4/1 G4/1 A4/2 G4/1 E4/1 D4/2+C4/2
+주 앞-에 서-네 | E4/1 G4/1 C5/2 B4/1 A4/3`;
+function readForm() {
+  const title = $('#fTitle').value.trim(), creator = $('#fCreator').value.trim();
+  const rights = document.querySelector('input[name="rights"]:checked').value;
+  if (rights === 'licensed') throw new Error('기존 CCM 곡은 퍼블리셔 라이선스 계약 후에 열립니다. 퍼블릭 도메인 편곡이나 자작곡을 선택하세요.');
+  const bpm = Math.min(240, Math.max(40, +$('#fBpm').value || 90));
+  const score = $('#fScore').value;
+  parseScore(score);
+  return { title, creator, rights, bpm, score, source: $('#fSource').value.trim() };
+}
+$('#fPreview').onclick = () => {
+  $('#fErr').textContent = '';
+  try { const s = readForm(); s.title ||= '미리 듣기'; s.creator ||= '나'; s.id = '__preview'; current = s; renderStage(); location.hash = 'sing'; play(s) }
+  catch (e) { $('#fErr').textContent = e.message }
+};
+$('#upForm').addEventListener('submit', e => {
+  e.preventDefault(); $('#fErr').textContent = '';
+  try {
+    const s = readForm();
+    if (!s.title || !s.creator) throw new Error('곡 제목과 크리에이터 이름을 입력하세요.');
+    if (!$('#fAttest').checked) throw new Error('업로드 권리 확인에 체크해야 게시할 수 있습니다.');
+    s.id = 'u' + Date.now();
+    uploads.push(s); store.set('uploads', uploads);
+    current = s; renderList(); renderStage(); renderMine(); renderCreators();
+    $('#upForm').reset(); $('#fScore').value = s.score;
+    location.hash = 'sing';
+  } catch (err) { $('#fErr').textContent = err.message }
+});
+function renderMine() {
+  const box = $('#myUploads'); box.textContent = '';
+  if (!uploads.length) return;
+  const h = document.createElement('h3'); h.textContent = '내가 올린 곡'; box.append(h);
+  uploads.forEach(u => {
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+    const t = document.createElement('span'); t.textContent = u.title; t.style.fontWeight = '700';
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = '삭제';
+    del.onclick = () => { uploads = uploads.filter(x => x.id !== u.id); store.set('uploads', uploads); if (current.id === u.id) current = BUILTIN[0]; renderList(); renderStage(); renderMine(); renderCreators() };
+    row.append(t, rightsPill(u.rights), del); box.append(row);
+  });
+}
+
+/* ---------- Model ---------- */
+const M = () => {
+  const v = id => Math.max(0, +$('#' + id).value || 0);
+  const subRev = v('mUsers') * v('mPrice'), churchRev = v('mChurch') * v('mChurchPrice');
+  const subTotal = subRev + churchRev;
+  const share = Math.min(100, v('mShare')) / 100;
+  const pool = subTotal * share;
+  const perPlay = pool / Math.max(1, v('mPlays'));
+  const tipsGross = v('mTips'), tipCount = v('mTipCount');
+  const tipPlatform = tipsGross * .15, tipProc = tipsGross * .029 + tipCount * .3;
+  const tipCreators = tipsGross - tipPlatform - tipProc;
+  const subProc = subTotal * .03; // app store / card mix, blended estimate
+  const platformNet = subTotal - pool - subProc + tipPlatform;
+  const opex = v('mOpex');
+  return { subRev, churchRev, subTotal, pool, perPlay, tipsGross, tipPlatform, tipProc, tipCreators, subProc, platformNet, opex, profit: platformNet - opex, creatorTotal: pool + tipCreators, gross: subTotal + tipsGross };
+};
+function kpi(label, value, hl) { const d = document.createElement('div'); d.className = 'kpi' + (hl ? ' hl' : ''); const v = document.createElement('span'); v.className = 'v'; v.textContent = value; const l = document.createElement('span'); l.className = 'l'; l.textContent = label; d.append(v, l); return d }
+function renderModel() {
+  const m = M();
+  const k = $('#mKpis'); k.textContent = '';
+  k.append(kpi('총 거래액 (구독 + 후원)', usd0(m.gross)), kpi('크리에이터에게 가는 돈', usd0(m.creatorTotal), true), kpi('플랫폼 순수익', usd0(m.platformNet)), kpi(m.profit >= 0 ? '운영비 차감 후 이익' : '운영비 차감 후 손실', usd0(m.profit)));
+  const bars = $('#mBars'); bars.textContent = '';
+  const parts = [['크리에이터 로열티', m.pool, 'var(--pine)'], ['크리에이터 후원', m.tipCreators, 'var(--pine)'], ['플랫폼', m.platformNet, 'var(--gold)'], ['결제 수수료', m.subProc + m.tipProc, 'var(--muted)']];
+  parts.forEach(([l, val, c]) => {
+    const pct = m.gross ? val / m.gross * 100 : 0;
+    const r = document.createElement('div'); r.className = 'bar-row';
+    const a = document.createElement('span'); a.textContent = l;
+    const tr = document.createElement('div'); tr.className = 'track'; const f = document.createElement('div'); f.className = 'fill'; f.style.width = Math.max(0, pct) + '%'; f.style.background = c; tr.append(f);
+    const b = document.createElement('span'); b.className = 'num'; b.style.textAlign = 'right'; b.textContent = pct.toFixed(1) + '%';
+    r.append(a, tr, b); bars.append(r);
+  });
+  const rows = [['개인 구독 매출', m.subRev], ['교회 구독 매출', m.churchRev], ['구독 매출 합계', m.subTotal], ['− 크리에이터 로열티 풀', -m.pool], ['− 구독 결제 수수료 (3% 가정)', -m.subProc], ['후원 총액', m.tipsGross], ['+ 후원 플랫폼 수수료 (15%)', m.tipPlatform], ['후원 결제 수수료 (크리에이터 부담)', -m.tipProc], ['플랫폼 순수익', m.platformNet], ['− 운영비', -m.opex], ['월 영업이익', m.profit], ['재생 1회당 로열티', null]];
+  const tb = $('#mTable'); tb.textContent = '';
+  rows.forEach(([l, val]) => {
+    const tr = document.createElement('tr'); const a = document.createElement('td'); a.textContent = l; const b = document.createElement('td'); b.className = 'num';
+    b.textContent = val === null ? '$' + m.perPlay.toFixed(4) : (val < 0 ? '−' + usd0(-val) : usd0(val));
+    if (/합계|순수익|영업이익/.test(l)) { a.style.fontWeight = b.style.fontWeight = '700' }
+    tr.append(a, b); tb.append(tr);
+  });
+  renderCreators();
+}
+['mUsers','mPrice','mChurch','mChurchPrice','mPlays','mShare','mTips','mTipCount','mOpex'].forEach(id => {
+  const el = $('#' + id); const saved = store.get('m:' + id, null); if (saved !== null) el.value = saved;
+  el.addEventListener('input', () => { store.set('m:' + id, el.value); renderModel() });
+});
+
+/* ---------- Creators payout ---------- */
+function renderCreators() {
+  const rate = M().perPlay;
+  const by = {};
+  allSongs().forEach(s => {
+    const c = by[s.creator] ||= { songs: 0, plays: 0, tips: 0, tipCount: 0 };
+    c.songs++;
+    c.plays += (s.example?.plays || 0) + (plays[s.id] || 0);
+    c.tips += s.example?.tips || 0; c.tipCount += s.example?.tipCount || 0;
+  });
+  tips.forEach(t => { const s = allSongs().find(x => x.id === t.id); if (!s) return; by[s.creator].tips += t.amt; by[s.creator].tipCount++ });
+  const tb = $('#payRows'); tb.textContent = '';
+  const tot = { songs: 0, plays: 0, roy: 0, tips: 0, fee: 0, net: 0 };
+  Object.entries(by).sort((a, b) => b[1].plays - a[1].plays).forEach(([name, c]) => {
+    const roy = c.plays * rate, fee = c.tips * .15 + c.tips * .029 + c.tipCount * .3, net = roy + c.tips - fee;
+    Object.entries({ songs: c.songs, plays: c.plays, roy, tips: c.tips, fee, net }).forEach(([k, v]) => tot[k] += v);
+    const tr = document.createElement('tr');
+    [name, c.songs, c.plays.toLocaleString(), usd(roy), usd(c.tips), '−' + usd(fee), usd(net)].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i) td.className = 'num'; if (i === 6) { td.style.fontWeight = '700'; if (net < 10) td.title = '$10 미만은 다음 달로 이월' } tr.append(td) });
+    tb.append(tr);
+  });
+  const ft = $('#payFoot'); ft.textContent = '';
+  const tr = document.createElement('tr');
+  ['합계', tot.songs, tot.plays.toLocaleString(), usd(tot.roy), usd(tot.tips), '−' + usd(tot.fee), usd(tot.net)].forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i) td.className = 'num'; tr.append(td) });
+  ft.append(tr);
+  const k = $('#payKpis'); k.textContent = '';
+  k.append(kpi('재생 1회당 로열티', '$' + rate.toFixed(4)), kpi('이번 달 총 재생', tot.plays.toLocaleString()), kpi('크리에이터 지급 예정 합계', usd(tot.net), true));
+}
+
+/* ---------- Routing ---------- */
+const VIEWS = ['sing', 'studio', 'creators', 'model'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'sing';
+  VIEWS.forEach(n => { $('#v-' + n).hidden = n !== v });
+  document.querySelectorAll('nav a').forEach(a => { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') });
+}
+window.addEventListener('hashchange', route);
+
+renderList(); renderStage(); renderMine(); renderModel(); route();
+})();
+</script>
