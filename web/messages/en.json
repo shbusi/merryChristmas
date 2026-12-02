@@ -565,5 +565,20 @@
   "room.pick": "Which broadcast",
   "room.pickNew": "Open a new one",
   "watch.startingSoon": "Starting soon",
-  "watch.startsIn": "Starts in {t}"
+  "watch.startsIn": "Starts in {t}",
+  "nav.sing.short": "Sing",
+  "nav.studio.short": "Upload",
+  "nav.creators.short": "Payouts",
+  "nav.pricing.short": "Plans",
+  "nav.me": "Account",
+  "home.eyebrow": "Worship karaoke · Live · Creators",
+  "home.cta": "Sing now",
+  "home.songs": "Songs",
+  "home.featsAria": "What makes Chanyang Room different",
+  "home.feat.key.t": "A key that fits your voice",
+  "home.feat.key.d": "Change key by semitone instantly, or let the mic measure your range and suggest one.",
+  "home.feat.lang.t": "Together in 10 languages",
+  "home.feat.lang.d": "Everyone picks their own translation and pronunciation — one voice across cultures.",
+  "home.feat.earn.t": "Creators get paid",
+  "home.feat.earn.d": "Half of every subscription, plus gifts, goes to accompanists and songwriters."
 }

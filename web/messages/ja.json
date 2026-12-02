@@ -565,5 +565,20 @@
   "room.pick": "どの配信にしますか",
   "room.pickNew": "新しい配信を開く",
   "watch.startingSoon": "まもなく開始",
-  "watch.startsIn": "{t}後に開始"
+  "watch.startsIn": "{t}後に開始",
+  "nav.sing.short": "賛美",
+  "nav.studio.short": "投稿",
+  "nav.creators.short": "収益",
+  "nav.pricing.short": "プラン",
+  "nav.me": "マイ",
+  "home.eyebrow": "賛美カラオケ · ライブ · クリエイター",
+  "home.cta": "今すぐ歌う",
+  "home.songs": "賛美曲",
+  "home.featsAria": "Chanyang Roomの特長",
+  "home.feat.key.t": "自分の声に合うキー",
+  "home.feat.key.d": "半音単位ですぐにキーを変更。マイクで声域を測って、合うキーを提案してもらうこともできます。",
+  "home.feat.lang.t": "10言語でひとつに",
+  "home.feat.lang.d": "歌詞の翻訳と読みがなをそれぞれの画面で選べるから、多文化の礼拝でも声をひとつに。",
+  "home.feat.earn.t": "作り手に届く収益",
+  "home.feat.earn.d": "サブスクリプション料金の半分とギフトが、奏楽者と作曲者に届きます。"
 }

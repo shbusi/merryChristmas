@@ -565,5 +565,20 @@
   "room.pick": "Chọn buổi phát",
   "room.pickNew": "Mở buổi phát mới",
   "watch.startingSoon": "Sắp bắt đầu",
-  "watch.startsIn": "Bắt đầu sau {t}"
+  "watch.startsIn": "Bắt đầu sau {t}",
+  "nav.sing.short": "Hát",
+  "nav.studio.short": "Đăng",
+  "nav.creators.short": "Chi trả",
+  "nav.pricing.short": "Gói",
+  "nav.me": "Tôi",
+  "home.eyebrow": "Karaoke thờ phượng · Trực tiếp · Nhà sáng tạo",
+  "home.cta": "Hát ngay",
+  "home.songs": "Bài hát",
+  "home.featsAria": "Điều làm nên khác biệt của Chanyang Room",
+  "home.feat.key.t": "Tông hợp với giọng bạn",
+  "home.feat.key.d": "Đổi tông từng nửa cung ngay lập tức, hoặc để micro đo quãng giọng và gợi ý tông phù hợp.",
+  "home.feat.lang.t": "Cùng nhau bằng 10 ngôn ngữ",
+  "home.feat.lang.d": "Mỗi người tự chọn bản dịch và phiên âm trên màn hình của mình — một tiếng hát chung giữa nhiều nền văn hóa.",
+  "home.feat.earn.t": "Người sáng tạo được trả công",
+  "home.feat.earn.d": "Một nửa phí đăng ký cùng các khoản ủng hộ được gửi đến người đệm đàn và nhạc sĩ."
 }

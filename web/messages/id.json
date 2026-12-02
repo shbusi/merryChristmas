@@ -565,5 +565,20 @@
   "room.pick": "Siaran yang mana",
   "room.pickNew": "Buka siaran baru",
   "watch.startingSoon": "Segera dimulai",
-  "watch.startsIn": "Dimulai dalam {t}"
+  "watch.startsIn": "Dimulai dalam {t}",
+  "nav.sing.short": "Nyanyi",
+  "nav.studio.short": "Unggah",
+  "nav.creators.short": "Bayaran",
+  "nav.pricing.short": "Paket",
+  "nav.me": "Akun",
+  "home.eyebrow": "Karaoke pujian · Live · Kreator",
+  "home.cta": "Nyanyi sekarang",
+  "home.songs": "Lagu",
+  "home.featsAria": "Yang membuat Chanyang Room berbeda",
+  "home.feat.key.t": "Nada dasar yang pas untuk suara Anda",
+  "home.feat.key.d": "Ubah nada dasar per setengah nada seketika, atau biarkan mikrofon mengukur jangkauan suara Anda dan menyarankannya.",
+  "home.feat.lang.t": "Bersama dalam 10 bahasa",
+  "home.feat.lang.d": "Setiap orang memilih terjemahan dan cara baca di layarnya sendiri — satu suara lintas budaya.",
+  "home.feat.earn.t": "Kreator mendapat bagiannya",
+  "home.feat.earn.d": "Separuh dari setiap langganan, ditambah persembahan dukungan, diberikan kepada pengiring musik dan penulis lagu."
 }

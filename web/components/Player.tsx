@@ -141,7 +141,10 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
       spans.current.forEach((row, i) => row?.forEach((sp, j) => {
         if (sp) sp.className = i < li ? 'syl done' : i > li ? 'syl' : j < sylIdx ? 'syl done' : j === sylIdx ? 'syl on' : 'syl';
       }));
-      if (li !== p.line) lineEls.current[Math.max(0, li)]?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+      if (li !== p.line) { // keep the current line centred in the stage without scrolling the page
+        const el = lineEls.current[Math.max(0, li)], box = el?.parentElement;
+        if (el && box) box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' });
+      }
     } else if (li >= 0 && sylIdx !== p.syl) {
       spans.current[li]?.forEach((sp, j) => { if (sp) sp.className = j < sylIdx ? 'syl done' : j === sylIdx ? 'syl on' : 'syl' });
     }
@@ -257,56 +260,17 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
 
   return (
     <>
+    <div className="stage-wrap">
     <div className="stage">
       {!ready && loading > 0 && <div className="loadbar" aria-label={t('player.loading', { p: Math.round(loading * 100) })}><i style={{ width: `${Math.round(loading * 100)}%` }} /></div>}
-      <div className="view-bar" role="group" aria-label={t('player.view.label')}>
-        {sings.length > 1 && (
-          <label className="mini">{t('player.view.sing')}
-            <select value={view.track} onChange={e => updateView({ track: e.target.value })}>
-              {sings.map(o => <option key={o.value} value={o.value}>{langName(o.lang)}{o.value === 'original' ? ` · ${t('player.view.original')}` : ''}</option>)}
-            </select>
-          </label>
-        )}
-        {subs.length > 0 && (
-          <label className="mini">{t('player.view.sub')}
-            <select value={view.sub ?? ''} onChange={e => updateView({ sub: e.target.value || null })}>
-              <option value="">{t('player.view.none')}</option>
-              {subs.map(l => <option key={l} value={l}>{langName(l)}</option>)}
-            </select>
-          </label>
-        )}
-        {pronUseful && (
-          <button className="switch" aria-pressed={view.pron} onClick={() => updateView({ pron: !view.pron })}>
-            <span className="dot" aria-hidden="true" />{t('player.view.pron')}
-          </button>
-        )}
-      </div>
-
       {song.melody.length > 0 && (
         <div className="roll-wrap">
-          <div className="roll-head">
-            <button className="switch" aria-pressed={showRoll} onClick={() => { setShowRoll(!showRoll); savePractice({ showRoll: !showRoll }) }}>
-              <span className="dot" aria-hidden="true" />{t('practice.roll')}
-            </button>
-            {showRoll && (
-              <label className="mini">{t('practice.notation')}
-                <select value={notation} onChange={e => { const v = e.target.value as Notation; setNotation(v); savePractice({ notation: v }) }}>
-                  <option value="none">{t('practice.notation.none')}</option>
-                  <option value="solfege">{t('practice.notation.solfege')}</option>
-                  <option value="number">{t('practice.notation.number')}</option>
-                  <option value="letter">{t('practice.notation.letter')}</option>
-                </select>
-              </label>
-            )}
-            {micOn && fbText && <span className={`fb ${feedback!.score >= 0.7 ? 'good' : feedback!.score >= 0.4 ? 'ok' : 'try'}`} role="status">{fbText} · {Math.round(feedback!.score * 100)}%</span>}
-          </div>
           {showRoll && (
             <PitchRoll notes={rollNotes} keyShift={key} doPc={song.doPc} notation={notation} locale={locale}
               getTime={() => engine.current?.position() ?? 0} samples={samples} ariaLabel={t('practice.rollAria')} />
           )}
         </div>
       )}
-
       <div className="countin" ref={countRef} aria-hidden="true" />
       <div className="lyrics">
         {lines.lyrics.map((line, i) => (
@@ -347,6 +311,51 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
         )}
       </div>
 
+    </div>
+
+    <div className="panel tools">
+      <span className="eyebrow">{t('player.view.label')}</span>
+      <div className="view-bar" role="group" aria-label={t('player.view.label')}>
+        {sings.length > 1 && (
+          <label className="mini">{t('player.view.sing')}
+            <select value={view.track} onChange={e => updateView({ track: e.target.value })}>
+              {sings.map(o => <option key={o.value} value={o.value}>{langName(o.lang)}{o.value === 'original' ? ` · ${t('player.view.original')}` : ''}</option>)}
+            </select>
+          </label>
+        )}
+        {subs.length > 0 && (
+          <label className="mini">{t('player.view.sub')}
+            <select value={view.sub ?? ''} onChange={e => updateView({ sub: e.target.value || null })}>
+              <option value="">{t('player.view.none')}</option>
+              {subs.map(l => <option key={l} value={l}>{langName(l)}</option>)}
+            </select>
+          </label>
+        )}
+        {pronUseful && (
+          <button className="switch" aria-pressed={view.pron} onClick={() => updateView({ pron: !view.pron })}>
+            <span className="dot" aria-hidden="true" />{t('player.view.pron')}
+          </button>
+        )}
+      </div>
+      {song.melody.length > 0 && (
+          <div className="roll-head">
+            <button className="switch" aria-pressed={showRoll} onClick={() => { setShowRoll(!showRoll); savePractice({ showRoll: !showRoll }) }}>
+              <span className="dot" aria-hidden="true" />{t('practice.roll')}
+            </button>
+            {showRoll && (
+              <label className="mini">{t('practice.notation')}
+                <select value={notation} onChange={e => { const v = e.target.value as Notation; setNotation(v); savePractice({ notation: v }) }}>
+                  <option value="none">{t('practice.notation.none')}</option>
+                  <option value="solfege">{t('practice.notation.solfege')}</option>
+                  <option value="number">{t('practice.notation.number')}</option>
+                  <option value="letter">{t('practice.notation.letter')}</option>
+                </select>
+              </label>
+            )}
+            {micOn && fbText && <span className={`fb ${feedback!.score >= 0.7 ? 'good' : feedback!.score >= 0.4 ? 'ok' : 'try'}`} role="status">{fbText} · {Math.round(feedback!.score * 100)}%</span>}
+          </div>
+      )}
+      <span className="eyebrow">{t('practice.label')}</span>
       <div className="practice" role="group" aria-label={t('practice.label')}>
         <label className="mini">{t('practice.speed')}
           <select value={rate} onChange={e => changeRate(Number(e.target.value))} disabled={busy}>
@@ -381,6 +390,7 @@ export default function Player({ song, host }: Props & { host: { signedIn: boole
         </label>
       </details>
       {error && <p className="err" role="alert">{error}</p>}
+    </div>
     </div>
     <LivePanel host={host} engine={eng} view={view} lines={lines} song={{ id: song.id, title: song.title, creatorName: song.creatorName, melody: song.melody }} />
     </>

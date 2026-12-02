@@ -565,5 +565,20 @@
   "room.pick": "¿Qué transmisión?",
   "room.pickNew": "Abrir una nueva",
   "watch.startingSoon": "Empieza pronto",
-  "watch.startsIn": "Empieza en {t}"
+  "watch.startsIn": "Empieza en {t}",
+  "nav.sing.short": "Cantar",
+  "nav.studio.short": "Subir",
+  "nav.creators.short": "Pagos",
+  "nav.pricing.short": "Planes",
+  "nav.me": "Cuenta",
+  "home.eyebrow": "Karaoke de alabanza · En vivo · Creadores",
+  "home.cta": "Cantar ahora",
+  "home.songs": "Canciones",
+  "home.featsAria": "Lo que hace diferente a Chanyang Room",
+  "home.feat.key.t": "Un tono a la medida de tu voz",
+  "home.feat.key.d": "Cambia el tono por semitonos al instante, o deja que el micrófono mida tu registro y te sugiera uno.",
+  "home.feat.lang.t": "Juntos en 10 idiomas",
+  "home.feat.lang.d": "Cada persona elige su traducción y pronunciación en su pantalla: una sola voz entre culturas.",
+  "home.feat.earn.t": "Los creadores reciben su parte",
+  "home.feat.earn.d": "La mitad de cada suscripción, más las ofrendas de apoyo, va a los músicos acompañantes y compositores."
 }

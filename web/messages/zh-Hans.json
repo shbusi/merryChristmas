@@ -565,5 +565,20 @@
   "room.pick": "要用哪个直播",
   "room.pickNew": "开启新的直播",
   "watch.startingSoon": "即将开始",
-  "watch.startsIn": "{t} 后开始"
+  "watch.startsIn": "{t} 后开始",
+  "nav.sing.short": "唱诗",
+  "nav.studio.short": "上传",
+  "nav.creators.short": "结算",
+  "nav.pricing.short": "订阅",
+  "nav.me": "账户",
+  "home.eyebrow": "敬拜K歌 · 直播 · 创作者",
+  "home.cta": "马上开唱",
+  "home.songs": "诗歌",
+  "home.featsAria": "Chanyang Room 的特色",
+  "home.feat.key.t": "适合你音域的调",
+  "home.feat.key.d": "以半音为单位随时转调，也可以用麦克风测出音域，为你推荐合适的调。",
+  "home.feat.lang.t": "10 种语言，同声赞美",
+  "home.feat.lang.d": "每个人在自己的屏幕上选择歌词翻译和拼音，跨文化的敬拜也能同心同声。",
+  "home.feat.earn.t": "收益回到创作者手中",
+  "home.feat.earn.d": "订阅费的一半加上赞助，都归给司琴和作曲者。"
 }

@@ -565,5 +565,20 @@
   "room.pick": "要用哪個直播",
   "room.pickNew": "開啟新的直播",
   "watch.startingSoon": "即將開始",
-  "watch.startsIn": "{t} 後開始"
+  "watch.startsIn": "{t} 後開始",
+  "nav.sing.short": "讚美",
+  "nav.studio.short": "上傳",
+  "nav.creators.short": "收益",
+  "nav.pricing.short": "訂閱",
+  "nav.me": "帳戶",
+  "home.eyebrow": "敬拜卡拉OK · 直播 · 創作者",
+  "home.cta": "馬上開唱",
+  "home.songs": "詩歌",
+  "home.featsAria": "Chanyang Room 的特色",
+  "home.feat.key.t": "適合你音域的調",
+  "home.feat.key.d": "以半音為單位立即轉調，也可以用麥克風測量音域，為你推薦合適的調。",
+  "home.feat.lang.t": "10 種語言，同聲讚美",
+  "home.feat.lang.d": "每個人在自己的畫面上選擇歌詞翻譯和拼音，跨文化的敬拜也能同心同聲。",
+  "home.feat.earn.t": "收益回到創作者手中",
+  "home.feat.earn.d": "訂閱費的一半加上贊助，都歸給司琴和作曲者。"
 }

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Cover from '@/components/Cover';
 import { notFound } from 'next/navigation';
 import Player from '@/components/Player';
 import TipPanel from '@/components/TipPanel';
@@ -22,14 +23,17 @@ export default async function SingPage({ params, searchParams }: { params: Promi
   const local = titleIn(song, locale);
   return (
     <>
-      <div className="stack" style={{ gap: 4 }}>
-        <Link href="/" className="note" style={{ textDecoration: 'none' }}>{t('sing.back')}</Link>
-        <div className="row"><h1 lang={local === song.title ? song.lang : locale}>{local}</h1><RightsPill rights={song.rights} /></div>
-        <p className="note">
-          {local !== song.title && <span lang={song.lang}>{song.title} · </span>}
-          {c.name}{c.example && <> <span className="pill muted">{t('common.example')}</span></>}
-          {song.source ? ` · ${song.source}` : ''}
-        </p>
+      <div className="song-head">
+        <Cover id={song.id} className="thumb" />
+        <div className="stack" style={{ gap: 4 }}>
+          <Link href="/" className="note" style={{ textDecoration: 'none' }}>{t('sing.back')}</Link>
+          <div className="row"><h1 lang={local === song.title ? song.lang : locale}>{local}</h1><RightsPill rights={song.rights} /></div>
+          <p className="note">
+            {local !== song.title && <span lang={song.lang}>{song.title} · </span>}
+            {c.name}{c.example && <> <span className="pill muted">{t('common.example')}</span></>}
+            {song.source ? ` · ${song.source}` : ''}
+          </p>
+        </div>
       </div>
       {tip === 'success' && <p className="banner" role="status">{t('sing.tipThanks')}</p>}
       <div className="player">

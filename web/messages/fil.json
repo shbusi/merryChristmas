@@ -565,5 +565,20 @@
   "room.pick": "Aling broadcast",
   "room.pickNew": "Magbukas ng bago",
   "watch.startingSoon": "Magsisimula na",
-  "watch.startsIn": "Magsisimula sa {t}"
+  "watch.startsIn": "Magsisimula sa {t}",
+  "nav.sing.short": "Umawit",
+  "nav.studio.short": "Upload",
+  "nav.creators.short": "Payout",
+  "nav.pricing.short": "Plans",
+  "nav.me": "Account",
+  "home.eyebrow": "Karaoke ng pagsamba · Live · Mga creator",
+  "home.cta": "Umawit na",
+  "home.songs": "Mga Awit",
+  "home.featsAria": "Ano ang kaibahan ng Chanyang Room",
+  "home.feat.key.t": "Key na bagay sa boses mo",
+  "home.feat.key.d": "Palitan agad ang key kada semitone, o hayaang sukatin ng mic ang range mo at magmungkahi ng bagay na key.",
+  "home.feat.lang.t": "Sama-sama sa 10 wika",
+  "home.feat.lang.d": "Bawat isa ay pumipili ng sariling salin at gabay sa pagbigkas — iisang tinig sa iba't ibang kultura.",
+  "home.feat.earn.t": "May kita ang mga creator",
+  "home.feat.earn.d": "Kalahati ng bawat subscription, pati ang mga regalo, ay napupunta sa mga musikero at manunulat ng awit."
 }

@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { LOCALE_COOKIE, LOCALE_NAMES, LOCALES, type Locale } from '@/lib/i18n/locales';
 import { useI18n } from './I18nProvider';
+import { IconGlobe } from './Icons';
 
 export default function LangSwitcher() {
   const { locale, t } = useI18n();
@@ -13,7 +14,7 @@ export default function LangSwitcher() {
   return (
     <label className="lang">
       <span className="sr-only">{t('nav.language')}</span>
-      <span aria-hidden="true">🌐</span>
+      <IconGlobe />
       <select value={locale} onChange={e => change(e.target.value as Locale)} aria-label={t('nav.language')}>
         {LOCALES.map(l => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
       </select>

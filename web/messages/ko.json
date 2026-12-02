@@ -565,5 +565,20 @@
   "room.pick": "어느 방송으로 할까요",
   "room.pickNew": "새 방송 열기",
   "watch.startingSoon": "곧 시작합니다",
-  "watch.startsIn": "{t} 후 시작"
+  "watch.startsIn": "{t} 후 시작",
+  "nav.sing.short": "찬양",
+  "nav.studio.short": "올리기",
+  "nav.creators.short": "정산",
+  "nav.pricing.short": "구독",
+  "nav.me": "내 계정",
+  "home.eyebrow": "찬양 노래방 · 라이브 · 크리에이터",
+  "home.cta": "지금 부르기",
+  "home.songs": "찬양 곡",
+  "home.featsAria": "찬양방이 다른 점",
+  "home.feat.key.t": "내 음역에 맞는 키",
+  "home.feat.key.d": "반음 단위로 바로 바꾸고, 마이크로 내 음역을 재서 맞는 키를 추천받습니다.",
+  "home.feat.lang.t": "10개 언어로 함께",
+  "home.feat.lang.d": "가사 번역과 발음 표기를 각자 화면에서 골라, 다민족 예배도 한목소리로.",
+  "home.feat.earn.t": "만든 사람에게 돌아가는 수익",
+  "home.feat.earn.d": "구독료의 절반과 후원이 반주자·작곡가에게 돌아갑니다."
 }
