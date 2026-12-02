@@ -1,6 +1,6 @@
 title: 平安夜
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 {寂静|jìjìng}{的|de}{夜|yè}，{神圣|shénshèng}{的|de}{夜|yè}
 {万物|wànwù}{安宁|ānníng}，{处处|chùchù}{光明|guāngmíng}

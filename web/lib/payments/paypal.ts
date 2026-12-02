@@ -44,7 +44,7 @@ export async function createTipOrder(p: { amountCents: number; songId: string; s
       description: `Tip: ${p.songTitle}`.slice(0, 127),
       custom_id: `tip:${p.songId}:${p.creatorId}`, // read back on capture; never trust the client for this
     }],
-    application_context: { shipping_preference: 'NO_SHIPPING', brand_name: 'Chanyang Room' },
+    application_context: { shipping_preference: 'NO_SHIPPING', brand_name: 'Gido Room' },
   });
 }
 
@@ -62,13 +62,13 @@ export const toCents = (v: string | undefined) => Math.round(parseFloat(v ?? '0'
 /** Batch payout to creators' PayPal emails. sender_batch_id makes retries safe. */
 export async function sendPayouts(batchId: string, items: { email: string; amountCents: number; creatorId: string }[]) {
   return api<{ batch_header: { payout_batch_id: string; batch_status: string } }>('POST', '/v1/payments/payouts', {
-    sender_batch_header: { sender_batch_id: batchId, email_subject: 'Your Chanyang Room creator payout' },
+    sender_batch_header: { sender_batch_id: batchId, email_subject: 'Your Gido Room creator payout' },
     items: items.map(i => ({
       recipient_type: 'EMAIL',
       receiver: i.email,
       amount: { currency: 'USD', value: dollars(i.amountCents) },
       sender_item_id: `${batchId}-${i.creatorId}`,
-      note: 'Chanyang Room creator payout',
+      note: 'Gido Room creator payout',
     })),
   });
 }

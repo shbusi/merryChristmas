@@ -1,6 +1,6 @@
 title: Đêm yên lặng
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 Đêm yên lặng, đêm thánh khiết
 Muôn vật tĩnh lặng, muôn nơi sáng ngời

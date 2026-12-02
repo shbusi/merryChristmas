@@ -36,7 +36,7 @@ const scrub = (s: string) => s.replace(/rtmps?:\/\/\S+/g, u => maskKey(u));
 
 type Out = { kind: 'flv' | 'hls'; target: string };
 
-/** Where a Chanyang Room live room's stream goes: Cloudflare Stream (RTMPS) or our own HLS on disk. */
+/** Where a Gido Room live room's stream goes: Cloudflare Stream (RTMPS) or our own HLS on disk. */
 async function roomOutput(room: string): Promise<Out> {
   const r = await fetch(`${APP_URL}/api/rooms/${encodeURIComponent(room)}/ingest`, { headers: SECRET ? { Authorization: `Bearer ${SECRET}` } : {} });
   if (!r.ok) throw new Error('relay.room');

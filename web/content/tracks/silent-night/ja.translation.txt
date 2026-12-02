@@ -1,6 +1,6 @@
 title: 静かな聖夜
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 {静|しず}かな{夜|よる}、{聖|せい}なる{夜|よる}
 すべては{穏|おだ}やかに、{明|あか}るく{輝|かがや}く

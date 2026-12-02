@@ -1,5 +1,5 @@
 'use client';
-// Viewer page for a Chanyang Room live room: video + lyrics that follow *the frame on screen*
+// Viewer page for a Gido Room live room: video + lyrics that follow *the frame on screen*
 // (not the leader's real time), in the viewer's own language, with pronunciation, pitch guide,
 // gifts to the song's creator, and song chapters for replays.
 import { useEffect, useMemo, useRef, useState } from 'react';

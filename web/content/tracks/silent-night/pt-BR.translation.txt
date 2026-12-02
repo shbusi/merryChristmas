@@ -1,6 +1,6 @@
 title: Noite Silenciosa
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 Noite silenciosa, noite santa
 Tudo está calmo, tudo brilha

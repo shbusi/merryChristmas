@@ -1,6 +1,6 @@
 title: Noche silenciosa
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 Noche silenciosa, noche santa
 Todo está en calma, todo resplandece

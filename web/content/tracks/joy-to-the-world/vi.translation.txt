@@ -1,6 +1,6 @@
 title: Muôn dân hãy vui mừng
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 Muôn dân hãy vui mừng, Chúa đã đến
 Đất hãy đón rước Vua mình

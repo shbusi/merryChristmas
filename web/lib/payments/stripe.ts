@@ -68,7 +68,7 @@ export async function connectOnboardingLink(creatorId: string, existingAccountId
 
 export async function transferToCreator(accountId: string, amountCents: number, idempotencyKey: string) {
   return stripe().transfers.create(
-    { amount: amountCents, currency: 'usd', destination: accountId, description: 'Chanyang Room creator payout' },
+    { amount: amountCents, currency: 'usd', destination: accountId, description: 'Gido Room creator payout' },
     { idempotencyKey },
   );
 }

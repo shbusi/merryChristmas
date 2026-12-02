@@ -1,6 +1,6 @@
 title: Graça Admirável
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 Graça admirável, que doce é o som
 Que salvou um miserável como eu

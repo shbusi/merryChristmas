@@ -35,7 +35,7 @@ for (const song of db.songs) {
       const track = buildTrack(
         { lang: m[1], kind: m[2], title: meta.title, text: body.trim(), rights: meta.rights, attest: true },
         song,
-        { id: `demo-${song.id}-${m[1]}-${m[2]}`, by: meta.by ?? 'Chanyang Room', now: new Date().toISOString() },
+        { id: `demo-${song.id}-${m[1]}-${m[2]}`, by: meta.by ?? 'Gido Room', now: new Date().toISOString() },
       );
       song.tracks.push({ ...track, example: true });
       if (track.title) song.titles[track.lang] = track.title;

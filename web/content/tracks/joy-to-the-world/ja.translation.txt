@@ -1,6 +1,6 @@
 title: 世界に喜びを
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 {世界|せかい}に{喜|よろこ}びを、{主|しゅ}が{来|こ}られた
 {地|ち}よ、その{王|おう}を{迎|むか}えよ

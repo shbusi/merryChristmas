@@ -1,4 +1,4 @@
-// Live rooms on Chanyang Room's own platform.
+// Live rooms on Gido Room's own platform.
 import { canHost, userFromRequest } from '@/lib/auth';
 import { i18nForRequest } from '@/lib/i18n/server';
 import { canControl } from '@/lib/live/hub';

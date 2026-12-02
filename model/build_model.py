@@ -1,4 +1,4 @@
-"""Build model/revenue_model.xlsx — Chanyang Room 36-month revenue model.
+"""Build model/revenue_model.xlsx — Gido Room 36-month revenue model.
 
 Run: python3 model/build_model.py
 All outputs are Excel formulas driven by the Assumptions sheet, so editing an
@@ -76,7 +76,7 @@ def build() -> None:
     # --- Assumptions ---
     a = wb.active
     a.title = "Assumptions"
-    a["A1"] = "찬양방 (Chanyang Room) 수익 모델 — 가정"
+    a["A1"] = "기도방 (Gido Room) 수익 모델 — 가정"
     a["A1"].font = Font(bold=True, size=14, color=PINE)
     a["A2"] = "노란 칸이 입력값입니다. 값을 바꾸면 Monthly, Summary 시트가 다시 계산됩니다."
     a["A2"].font = Font(italic=True, color="5A6A62")
@@ -131,7 +131,7 @@ def build() -> None:
 
     # --- Summary ---
     s = wb.create_sheet("Summary", 0)
-    s["A1"] = "찬양방 (Chanyang Room) — 연도별 요약"
+    s["A1"] = "기도방 (Gido Room) — 연도별 요약"
     s["A1"].font = Font(bold=True, size=14, color=PINE)
     heads = ["지표", "1년차", "2년차", "3년차"]
     for c, h in enumerate(heads, 1):

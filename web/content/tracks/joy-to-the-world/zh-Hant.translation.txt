@@ -1,6 +1,6 @@
 title: 歡樂臨到全地
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 {全地|quándì}{歡樂|huānlè}，{主|zhǔ}{已|yǐ}{降臨|jiànglín}
 {願|yuàn}{大地|dàdì}{迎接|yíngjiē}{君王|jūnwáng}

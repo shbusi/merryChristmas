@@ -1,6 +1,6 @@
 title: Malam Sunyi
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 Malam sunyi, malam kudus
 Semua tenang, semua terang

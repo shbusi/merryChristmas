@@ -1,6 +1,6 @@
 title: 夜明けの露のように
 rights: own
-by: Chanyang Room demo translation
+by: Gido Room demo translation
 ---
 {夜明|よあ}けの{露|つゆ}のような
 {主|しゅ}の{恵|めぐ}みによって

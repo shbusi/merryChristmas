@@ -7,7 +7,7 @@ const sign = (payload: string, secret: string) => crypto.createHmac('sha256', se
 
 export type RelayClaims = { exp: number; n: string; room?: string };
 
-/** `room` binds the token to one Chanyang Room live room (the relay may only write that room's stream). */
+/** `room` binds the token to one Gido Room live room (the relay may only write that room's stream). */
 export function issueRelayToken(secret: string, ttlSec = 600, now = Date.now(), room?: string): string {
   const payload = b64(JSON.stringify({ exp: now + ttlSec * 1000, n: crypto.randomBytes(6).toString('hex'), ...(room ? { room } : {}) }));
   return `${payload}.${sign(payload, secret)}`;
