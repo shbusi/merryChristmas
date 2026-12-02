@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { KaraokeEngine } from '@/lib/audio/engine';
 import { lineAt, type LyricLine } from '@/lib/lyrics';
 import { mediaUrl } from '@/lib/media-url';
+import LivePanel from './LivePanel';
 
-type Props = { song: { id: string; keys: number[]; hasGuide: boolean; lyrics: LyricLine[]; durationSec: number } };
+type Props = { song: { id: string; title: string; creatorName: string; keys: number[]; hasGuide: boolean; lyrics: LyricLine[]; durationSec: number } };
 
 const OFFSET_KEY = 'cy:offsetMs';
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -30,6 +31,7 @@ export default function Player({ song }: Props) {
   const [offset, setOffset] = useState(0);
   const [duration, setDuration] = useState(song.durationSec);
   const [error, setError] = useState('');
+  const [eng, setEng] = useState<KaraokeEngine | null>(null);
 
   const minKey = Math.min(...song.keys), maxKey = Math.max(...song.keys);
 
@@ -48,7 +50,8 @@ export default function Player({ song }: Props) {
     e.userOffsetMs = readOffset();
     setOffset(e.userOffsetMs);
     engine.current = e;
-    return () => { cancelAnimationFrame(raf.current); e.dispose(); engine.current = null };
+    setEng(e);
+    return () => { cancelAnimationFrame(raf.current); e.dispose(); engine.current = null; setEng(null) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song.id, song.hasGuide]);
 
@@ -161,6 +164,7 @@ export default function Player({ song }: Props) {
         </label>
       </details>
       {error && <p className="err" role="alert">{error}</p>}
+      <LivePanel engine={eng} song={{ id: song.id, title: song.title, creatorName: song.creatorName, lyrics: song.lyrics }} />
     </div>
   );
 }

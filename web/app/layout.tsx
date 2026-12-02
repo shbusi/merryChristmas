@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import Nav from '@/components/Nav';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -15,15 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" />
       </head>
-      <body>
-        <header className="top">
-          <div className="wrap bar">
-            <a className="brand" href="/">찬양방</a>
-            <Nav />
-          </div>
-        </header>
-        <main className="wrap">{children}</main>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

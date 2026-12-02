@@ -19,7 +19,7 @@ export default async function SingPage({ params, searchParams }: { params: Promi
       </div>
       {tip === 'success' && <p className="banner">후원해 주셔서 감사합니다. 결제가 확인되면 크리에이터 정산에 반영됩니다.</p>}
       <div className="player">
-        <Player song={{ id: song.id, keys: song.keys, hasGuide: song.hasGuide, lyrics: song.lyrics, durationSec: song.durationSec }} />
+        <Player song={{ id: song.id, title: song.title, creatorName: song.creatorName, keys: song.keys, hasGuide: song.hasGuide, lyrics: song.lyrics, durationSec: song.durationSec }} />
         <TipPanel
           songId={song.id}
           creatorName={song.creatorName}

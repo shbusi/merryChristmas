@@ -105,3 +105,30 @@ tbody tr:last-child td { border-bottom: 0 }
 ul.feat { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; color: var(--muted); font-size: .9rem }
 .banner { border: 1px dashed var(--gold); background: var(--gold-soft); color: var(--ink); border-radius: 10px; padding: 10px 14px; font-size: .88rem }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+
+/* live: controller panel */
+.live-panel summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline }
+
+/* live: OBS overlay (transparent) and projector screen */
+body:has(.live-overlay) { background: transparent }
+body:has(.live-screen) { background: #0B1712 }
+.live-root { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; font-family: var(--display) }
+.live-overlay { justify-content: flex-end; padding: 0 4vw 6vh }
+.live-screen { justify-content: center; padding: 6vh 6vw; color: #F4F1E6 }
+.live-lines { display: grid; gap: 1.2vh; text-align: center }
+.live-line { font-weight: 700; line-height: 1.25; color: rgba(244,241,230,.55) }
+.live-overlay .live-line { font-size: 5.2vw; color: #FFFFFF; text-shadow: 0 0 .12em #000, 0 0 .3em rgba(0,0,0,.8), .04em .04em 0 #000 }
+.live-overlay .live-line.next { font-size: 4.2vw; opacity: .75 }
+.live-screen .live-line { font-size: 6vw }
+.live-screen .live-line.now { color: #F4F1E6 }
+.live-screen .live-line.next { font-size: 4.6vw }
+.live-line .syl.done, .live-line .syl.on { color: #F2C14E; text-decoration: none }
+.live-head { position: absolute; top: 4vh; left: 6vw; right: 6vw; display: flex; justify-content: space-between; gap: 2vw; font-family: var(--body) }
+.live-head b { font-family: var(--display); font-size: 2.4vw; color: #7FD1A8 }
+.live-head span { font-size: 1.6vw; color: rgba(244,241,230,.7) }
+.live-countin { font-size: 3vw; color: #F2C14E; text-align: center; min-height: 1.4em }
+.live-overlay .live-countin { text-shadow: 0 0 .2em #000 }
+.live-status { position: absolute; bottom: 2vh; right: 2vw; font: 500 12px var(--body); color: rgba(244,241,230,.6); display: flex; gap: 8px; align-items: center }
+.live-status button { font-size: 12px; padding: 4px 10px; background: rgba(0,0,0,.4); color: #fff; border-color: rgba(255,255,255,.3) }
+.live-overlay .live-status { opacity: 0 }
+.live-overlay:hover .live-status, .live-status.alert { opacity: 1 }

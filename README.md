@@ -4,7 +4,7 @@
 
 | 파일 | 내용 |
 |---|---|
-| `web/` | **실제 서비스용 Next.js 앱**: 지연 없는 노래방 엔진, 키 13개 사전 렌더링, 업로드, Stripe와 PayPal 결제, 크리에이터 정산. 자세한 내용은 [`web/README.md`](web/README.md) |
+| `web/` | **실제 서비스용 Next.js 앱**: 지연 없는 노래방 엔진, 키 13개 사전 렌더링, 업로드, Stripe와 PayPal 결제, 크리에이터 정산, 방송 연결(OBS 자막, 프로젝터, YouTube·Facebook·Twitch 동시 송출). 자세한 내용은 [`web/README.md`](web/README.md) |
 | `index.html` | 초기 단일 파일 프로토타입. 브라우저로 열면 바로 실행됩니다 (서버 불필요) |
 | `docs/business-plan.md` | 사업계획서와 피치덱 구성안 |
 | `model/revenue_model.xlsx` | 36개월 수익 모델 (가정 → 월별 → 연도별 요약) |

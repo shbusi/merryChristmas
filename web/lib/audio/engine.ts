@@ -33,12 +33,17 @@ export class KaraokeEngine {
   private endTimer = 0;
   userOffsetMs = 0;           // + means lyrics should appear later (e.g. Bluetooth)
   duration = 0;
+  private listeners = new Set<() => void>();
 
   constructor(private opts: EngineOptions) {}
 
   get key() { return this._key }
   get playing() { return this._playing }
   get guideOn() { return this._guide }
+
+  /** Notified after play / pause / seek / key / guide changes (used to mirror state to live sessions). */
+  onChange(fn: () => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn) }
+  private emit() { for (const fn of this.listeners) { try { fn() } catch { /* listener errors stay local */ } } }
 
   /** Must be called from a user gesture (iOS Safari starts audio only after a tap). */
   private ensureCtx(): AudioContext {
@@ -82,12 +87,53 @@ export class KaraokeEngine {
     for (const k of [key - 1, key + 1]) if (k >= -6 && k <= 6) for (const s of this.stems()) this.load(s, k).catch(() => {});
   }
 
-  /** Song position in seconds, as heard by the listener (latency compensated). */
-  position(): number {
+  /** Song position as it comes out of the speakers (output latency removed, no user offset). */
+  audiblePosition(): number {
     if (!this.ctx || !this._playing) return this.pausedAt;
     const ctx = this.ctx;
     const out = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? ctx.baseLatency ?? 0;
-    return ctx.currentTime - this.startedAt - out - this.userOffsetMs / 1000;
+    return Math.max(0, ctx.currentTime - this.startedAt - out);
+  }
+
+  /** Song position for lyric display: audible position minus the user's sync offset. */
+  position(): number {
+    return this._playing ? this.audiblePosition() - this.userOffsetMs / 1000 : this.pausedAt;
+  }
+
+  /**
+   * Audio for a live broadcast: the music (MR + guide, as heard) plus an optional microphone.
+   * The music is delayed by `micLatencyS` so the singer's voice, which reaches the browser
+   * late by the input latency, lands on the beat in the stream.
+   */
+  captureStream(opts: { mic?: MediaStream; micLatencyS?: number; micGain?: number } = {}) {
+    const ctx = this.ensureCtx();
+    const dest = ctx.createMediaStreamDestination();
+    // Music + voice can sum past 0 dBFS; a fast limiter keeps the stream from clipping.
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.attack.value = 0.002; limiter.release.value = 0.15;
+    // Chrome's compressor adds automatic makeup gain up to ~0 dBFS; trim it back for headroom.
+    const trim = ctx.createGain();
+    trim.gain.value = 0.6;
+    limiter.connect(trim);
+    trim.connect(dest);
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = opts.mic ? Math.min(0.5, Math.max(0, opts.micLatencyS ?? 0.04)) : 0;
+    this.master.connect(delay);
+    delay.connect(limiter);
+    let micSrc: MediaStreamAudioSourceNode | null = null;
+    const micGain = ctx.createGain();
+    micGain.gain.value = opts.micGain ?? 1;
+    if (opts.mic) { micSrc = ctx.createMediaStreamSource(opts.mic); micSrc.connect(micGain); micGain.connect(limiter) }
+    return {
+      stream: dest.stream,
+      setMicGain: (g: number) => micGain.gain.setTargetAtTime(g, ctx.currentTime, 0.02),
+      dispose: () => {
+        try { this.master.disconnect(delay) } catch { /* already */ }
+        delay.disconnect(); micSrc?.disconnect(); micGain.disconnect(); limiter.disconnect(); trim.disconnect();
+        opts.mic?.getTracks().forEach(t => t.stop());
+      },
+    };
   }
 
   private rawPosition(): number {
@@ -135,9 +181,10 @@ export class KaraokeEngine {
     this._playing = false;
     this.pausedAt = 0;
     this.opts.onEnded?.();
+    this.emit();
   }
 
-  async play() { if (!this._playing) await this.startAt(this.pausedAt) }
+  async play() { if (!this._playing) { await this.startAt(this.pausedAt); this.emit() } }
 
   pause() {
     if (!this._playing) return;
@@ -145,11 +192,13 @@ export class KaraokeEngine {
     this._playing = false;
     clearTimeout(this.endTimer);
     this.stopSources();
+    this.emit();
   }
 
   async seek(sec: number) {
     if (this._playing) await this.startAt(sec);
     else this.pausedAt = Math.max(0, Math.min(sec, this.duration));
+    this.emit();
   }
 
   /** Switch to a pre-rendered key at the current position. */
@@ -161,14 +210,17 @@ export class KaraokeEngine {
     this._key = key;
     if (this._playing) await this.startAt(resumeAt);
     this.warm(key);
+    this.emit();
   }
 
   setGuide(on: boolean) {
     this._guide = on;
     if (this.ctx) this.guideGain.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, 0.02);
+    this.emit();
   }
 
   dispose() {
+    this.listeners.clear();
     clearTimeout(this.endTimer);
     this.stopSources();
     this.ctx?.close().catch(() => {});
