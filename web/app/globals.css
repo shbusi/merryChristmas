@@ -259,3 +259,5 @@ ruby rt { font-size: .5em; color: var(--muted); font-family: var(--body); font-w
 .watch-lyrics .pitch-roll { border-color: rgba(255,255,255,.15) }
 ol.chapters { margin: 0; padding-left: 1.4em; display: grid; gap: 6px }
 .live-card { border-color: #E5484D }
+
+.btn.acct { padding: 5px 12px; font-size: .85rem; white-space: nowrap; max-width: 14em; overflow: hidden; text-overflow: ellipsis }

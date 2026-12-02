@@ -1,6 +1,7 @@
 // Demo payments: lets the whole flow run before Stripe/PayPal keys exist.
 // Each provider's demo path switches off as soon as that provider is configured,
 // so this can't be used to fake payments in production.
+import { subscriptionOwner, userFromRequest } from '@/lib/auth';
 import { i18nForRequest } from '@/lib/i18n/server';
 import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { processingFee, TIP_MAX_CENTS, TIP_MIN_CENTS } from '@/lib/fees';
@@ -27,10 +28,14 @@ export async function POST(req: Request) {
   }
   if (b.kind === 'subscription') {
     if (b.plan !== 'personal' && b.plan !== 'church') return fail(t('err.pickPlan'));
+    const user = userFromRequest(req);
+    if (!user) return fail(t('err.auth.required'), 401);
+    const owner = subscriptionOwner(user, b.plan);
+    if (!owner) return fail(t('err.church.needed'), 409);
     const amount = config.prices[b.plan];
     await recordSubscriptionPayment({
       provider, externalId, subscriptionId: externalId, plan: b.plan,
-      amountCents: amount, processingCents: processingFee(amount, provider),
+      amountCents: amount, processingCents: processingFee(amount, provider), owner,
     });
     return json({ ok: true, demo: true });
   }

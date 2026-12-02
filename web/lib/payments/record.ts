@@ -21,9 +21,10 @@ export async function recordTip(p: {
 
 export async function recordSubscriptionPayment(p: {
   provider: Provider; externalId: string; subscriptionId: string; plan: 'personal' | 'church';
-  amountCents: number; processingCents: number;
+  amountCents: number; processingCents: number; owner?: { ownerType: 'user' | 'church'; ownerId: string } | null;
 }) {
-  await upsertSubscription({ provider: p.provider, externalId: p.subscriptionId, plan: p.plan, status: 'active' });
+  // owner only when known, so renewals from webhooks don't erase it
+  await upsertSubscription({ provider: p.provider, externalId: p.subscriptionId, plan: p.plan, status: 'active', ...(p.owner ?? {}) });
   return addLedger({
     type: 'subscription', provider: p.provider, externalId: p.externalId,
     amountCents: p.amountCents, processingCents: p.processingCents, platformCents: 0, creatorCents: 0,

@@ -3,7 +3,8 @@ import { isLocale } from '@/lib/i18n/locales';
 import { buildTrack, TrackError, type TrackInput } from '@/lib/track-input';
 import type { LyricTrack } from '@/lib/tracks';
 import { parseLrc } from '@/lib/lyrics';
-import { ensureCreator, newId, upsertSong, type Rights } from '@/lib/store';
+import { userFromRequest } from '@/lib/auth';
+import { creatorForUser, newId, upsertSong, type Rights } from '@/lib/store';
 import { processSongInBackground, saveUpload } from '@/lib/songs';
 import { fail, json } from '@/lib/http';
 
@@ -12,11 +13,13 @@ const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|opus|flac)$/i;
 
 export async function POST(req: Request) {
   const { t } = i18nForRequest(req);
+  const user = userFromRequest(req);
+  if (!user) return fail(t('err.auth.required'), 401);
   let form: FormData;
   try { form = await req.formData() } catch { return fail(t('err.upload.form')) }
 
   const title = String(form.get('title') ?? '').trim().slice(0, 120);
-  const creatorName = String(form.get('creatorName') ?? '').trim().slice(0, 80);
+  const creatorName = (String(form.get('creatorName') ?? '').trim() || user.name).slice(0, 80);
   const rights = String(form.get('rights') ?? '');
   const source = String(form.get('source') ?? '').trim().slice(0, 200);
   const lrc = String(form.get('lrc') ?? '');
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
   }
 
   const id = newId('s');
-  const creator = await ensureCreator(creatorName);
+  const creator = await creatorForUser(user.id, creatorName);
   const mrPath = saveUpload(id, mr.name, Buffer.from(await mr.arrayBuffer()));
   const guidePath = guide instanceof File && guide.size > 0 ? saveUpload(id, 'guide-' + guide.name, Buffer.from(await guide.arrayBuffer())) : undefined;
   const midiPath = midi instanceof File && midi.size > 0 ? saveUpload(id, 'melody.mid', Buffer.from(await midi.arrayBuffer())) : undefined;
@@ -61,7 +64,7 @@ export async function POST(req: Request) {
   for (const [name, f] of Object.entries(partFiles)) partPaths[name] = saveUpload(id, `part-${name}-${f.name}`, Buffer.from(await f.arrayBuffer()));
 
   await upsertSong({
-    id, title, creatorId: creator.id, creatorName, rights: rights as Rights, source,
+    id, title, creatorId: creator.id, creatorName: creator.name, rights: rights as Rights, source,
     status: 'processing', keys: [], hasGuide: false, durationSec: 0, lyrics, lang, tracks,
     titles: Object.fromEntries(tracks.filter(x => x.title).map(x => [x.lang, x.title!])),
     createdAt: new Date().toISOString(),

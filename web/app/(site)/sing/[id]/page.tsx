@@ -6,6 +6,7 @@ import RightsPill from '@/components/RightsPill';
 import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { creatorLabel } from '@/lib/display';
 import { getI18n } from '@/lib/i18n/server';
+import { canHost, currentUser } from '@/lib/auth';
 import { getSong } from '@/lib/store';
 import { titleIn } from '@/lib/tracks';
 
@@ -16,6 +17,7 @@ export default async function SingPage({ params, searchParams }: { params: Promi
   if (!song || song.status !== 'ready') notFound();
   const { tip } = await searchParams;
   const { t, locale } = await getI18n();
+  const user = await currentUser();
   const c = creatorLabel(song.creatorName);
   const local = titleIn(song, locale);
   return (
@@ -35,7 +37,7 @@ export default async function SingPage({ params, searchParams }: { params: Promi
           id: song.id, title: local, creatorName: song.creatorName, keys: song.keys, hasGuide: song.hasGuide,
           lyrics: song.lyrics, durationSec: song.durationSec, lang: song.lang, tracks: song.tracks ?? [],
           melody: song.melody ?? [], doPc: song.doPc ?? 0, parts: song.parts ?? {},
-        }} />
+        }} host={{ signedIn: !!user, canHost: canHost(user) }} />
         <TipPanel
           songId={song.id}
           creatorName={song.creatorName}

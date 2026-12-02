@@ -4,6 +4,7 @@ import { config, stripeEnabled } from '@/lib/config';
 import { creatorLabel } from '@/lib/display';
 import { MIN_PAYOUT_CENTS } from '@/lib/fees';
 import { getI18n } from '@/lib/i18n/server';
+import { currentUser, isAdminUser } from '@/lib/auth';
 import { creatorBalances, monthPool } from '@/lib/payouts';
 import { listCreators, listLedger, listSongs, monthOf, playsFor } from '@/lib/store';
 
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function CreatorsPage() {
   const { t, money, moneyExact, num, locale } = await getI18n();
+  const user = await currentUser();
   const ledger = listLedger();
   const month = monthOf();
   const creators = listCreators();
@@ -79,7 +81,11 @@ export default async function CreatorsPage() {
         </table>
       </div>
       <div className="two">
-        <PayoutSettings creators={creators.map(c => ({ id: c.id, name: c.name, payoutMethod: c.payoutMethod, paypalEmail: c.paypalEmail ?? '' }))} stripe={stripeEnabled()} />
+        {user ? (
+          <PayoutSettings creators={creators.filter(c => c.ownerId === user.id || isAdminUser(user)).map(c => ({ id: c.id, name: c.name, payoutMethod: c.payoutMethod, paypalEmail: c.paypalEmail ?? '' }))} stripe={stripeEnabled()} />
+        ) : (
+          <div className="panel"><h3>{t('payout.title')}</h3><p className="note">{t('auth.neededPayout')}</p><div><a className="btn primary" href="/signin?next=/creators">{t('auth.signin')}</a></div></div>
+        )}
         <div className="panel">
           <h3>{t('creators.how.title')}</h3>
           <ol className="note" style={{ margin: 0, paddingLeft: '1.2em', display: 'grid', gap: 6 }}>

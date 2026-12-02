@@ -35,14 +35,15 @@ export async function createTipCheckout(p: {
   });
 }
 
-export async function createSubscriptionCheckout(plan: 'personal' | 'church') {
+export async function createSubscriptionCheckout(plan: 'personal' | 'church', owner: { ownerType: string; ownerId: string }, email: string) {
   const price = plan === 'personal' ? config.stripe.pricePersonal : config.stripe.priceChurch;
   if (!price) throw new Error(`STRIPE_PRICE_${plan.toUpperCase()} is not set`);
   return stripe().checkout.sessions.create({
     mode: 'subscription',
     line_items: [{ price, quantity: 1 }],
-    metadata: { kind: 'subscription', plan },
-    subscription_data: { metadata: { plan } },
+    customer_email: email,
+    metadata: { kind: 'subscription', plan, ...owner },
+    subscription_data: { metadata: { plan, ...owner } },
     success_url: `${config.appUrl}/pricing?sub=success`,
     cancel_url: `${config.appUrl}/pricing?sub=cancel`,
   });

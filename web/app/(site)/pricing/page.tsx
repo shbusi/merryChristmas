@@ -1,6 +1,7 @@
 import SubscribeButtons from '@/components/SubscribeButtons';
 import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { getI18n } from '@/lib/i18n/server';
+import { currentUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,7 @@ const PLANS = [
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ sub?: string }> }) {
   const { sub } = await searchParams;
   const { t, money } = await getI18n();
+  const user = await currentUser();
   const paypalPlans = { personal: config.paypal.planPersonal ?? null, church: config.paypal.planChurch ?? null };
   const demo = !stripeEnabled() || !paypalEnabled();
   return (
@@ -39,6 +41,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               stripe={stripeEnabled() && !!(p.id === 'personal' ? config.stripe.pricePersonal : config.stripe.priceChurch)}
               paypalClientId={paypalEnabled() && paypalPlans[p.id] ? config.paypal.clientId! : null}
               paypalPlanId={paypalPlans[p.id]}
+              gate={!user ? 'signin' : p.id === 'church' && !user.churchId ? 'church' : null}
             />
           </div>
         ))}

@@ -14,7 +14,7 @@ import { useI18n } from './I18nProvider';
 
 type SongMeta = { id: string; title: string; creatorName: string; melody?: { t: number; d: number }[] };
 const AVATAR_KEY = 'cy:avatar';
-type Props = { engine: KaraokeEngine | null; view: LyricView; lines: ViewLines; song: SongMeta };
+type Props = { engine: KaraokeEngine | null; view: LyricView; lines: ViewLines; song: SongMeta; host: { signedIn: boolean; canHost: boolean } };
 type Session = { id: string; controlToken: string };
 const SESSION_KEY = 'cy:live';
 
@@ -79,6 +79,8 @@ export default function LivePanel(props: Props) {
     <details className="panel live-panel">
       <summary><b>{t('live.title')}</b> <span className="note">{t('live.summary')}</span></summary>
       <div className="stack" style={{ marginTop: 12, gap: 20 }}>
+        {!props.host.signedIn && <p className="banner">{t('auth.neededLive')} <a href={`/signin?next=${encodeURIComponent(`/sing/${song.id}`)}`}>{t('auth.signin')}</a></p>}
+        {props.host.signedIn && !props.host.canHost && <p className="banner">{t('auth.churchPlanLive')} <a href="/pricing">{t('nav.pricing')} →</a></p>}
         <ObsSection {...props} sess={sess} />
         <StreamSection {...props} sess={sess} />
       </div>
@@ -87,7 +89,8 @@ export default function LivePanel(props: Props) {
 }
 
 /* ---------------- OBS overlay / projector (session sync) ---------------- */
-function ObsSection({ sess }: Props & { sess: Sess }) {
+function ObsSection(props: Props & { sess: Sess }) {
+  const { sess } = props;
   const { t } = useI18n();
   const { session, err } = sess;
   const [copied, setCopied] = useState('');
@@ -109,7 +112,7 @@ function ObsSection({ sess }: Props & { sess: Sess }) {
       <h3>{t('live.obs.title')}</h3>
       <p className="note">{t('live.obs.lede')}</p>
       {!session ? (
-        <div><button onClick={create}>{t('live.obs.create')}</button></div>
+        <div><button onClick={create} disabled={!props.host.signedIn}>{t('live.obs.create')}</button></div>
       ) : (
         <div className="stack" style={{ gap: 8 }}>
           <p className="ok">{t('live.obs.connected', { id: session.id })}</p>
@@ -139,7 +142,7 @@ function pickMime(): string {
   return '';
 }
 
-function StreamSection({ engine, song, lines, sess }: Props & { sess: Sess }) {
+function StreamSection({ engine, song, lines, sess, host }: Props & { sess: Sess }) {
   const { t } = useI18n();
   const [dests, setDests] = useState<Record<Platform, Dest>>({
     youtube: { on: false, key: '', url: '' }, facebook: { on: false, key: '', url: '' },
@@ -392,7 +395,7 @@ function StreamSection({ engine, song, lines, sess }: Props & { sess: Sess }) {
       )}
       <div className="row">
         {state === 'idle'
-          ? <button className="primary" onClick={start} disabled={!engine}>{t('live.stream.start')}</button>
+          ? <button className="primary" onClick={start} disabled={!engine || !host.canHost}>{t('live.stream.start')}</button>
           : <button onClick={() => { setState('stopping'); run.current?.stop() }}>{t('live.stream.stop')}</button>}
         {state === 'connecting' && <span className="note">{t('live.stream.connecting')}</span>}
       </div>

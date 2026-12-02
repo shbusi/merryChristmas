@@ -3,9 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { usePayPalSdk } from './usePayPalSdk';
 import { useI18n } from './I18nProvider';
 
-type Props = { plan: 'personal' | 'church'; stripe: boolean; paypalClientId: string | null; paypalPlanId: string | null };
+type Props = { plan: 'personal' | 'church'; stripe: boolean; paypalClientId: string | null; paypalPlanId: string | null; gate?: 'signin' | 'church' | null };
 
-export default function SubscribeButtons({ plan, stripe, paypalClientId, paypalPlanId }: Props) {
+export default function SubscribeButtons(props: Props) {
+  const { t } = useI18n();
+  if (props.gate === 'signin') return <a className="btn primary" href="/signin?next=/pricing">{t('auth.signinToSubscribe')}</a>;
+  if (props.gate === 'church') return <div className="stack" style={{ gap: 6 }}><p className="note">{t('account.church.needed')}</p><a className="btn primary" href="/account">{t('account.church.createBtn')}</a></div>;
+  return <Buttons {...props} />;
+}
+
+function Buttons({ plan, stripe, paypalClientId, paypalPlanId }: Props) {
   const { t } = useI18n();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const box = useRef<HTMLDivElement>(null);

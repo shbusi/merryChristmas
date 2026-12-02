@@ -23,7 +23,7 @@ function FileField({ id, name, label, hint, required, accept = 'audio/*' }: { id
   );
 }
 
-export default function UploadForm() {
+export default function UploadForm({ creatorName, defaultName }: { creatorName: string | null; defaultName: string }) {
   const { t, locale } = useI18n();
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,7 +67,7 @@ export default function UploadForm() {
       <fieldset>
         <legend><span className="n">1</span>{t('upload.s1')}</legend>
         <label htmlFor="title">{t('upload.title')}<input id="title" name="title" required placeholder={t('upload.title.ph')} /></label>
-        <label htmlFor="creatorName">{t('upload.creator')}<input id="creatorName" name="creatorName" required placeholder={t('upload.creator.ph')} /></label>
+        <label htmlFor="creatorName">{t('upload.creator')}<input id="creatorName" name="creatorName" required defaultValue={creatorName ?? defaultName} readOnly={!!creatorName} placeholder={t('upload.creator.ph')} />{creatorName && <span className="note">{t('upload.creator.fixed')}</span>}</label>
       </fieldset>
       <hr />
       <fieldset>

@@ -34,10 +34,12 @@ export async function POST(req: Request) {
       const inv = event.data.object as Stripe.Invoice & { subscription_details?: { metadata?: Record<string, string> } };
       const subId = typeof inv.subscription === 'string' ? inv.subscription : inv.subscription?.id;
       if (!subId || !inv.amount_paid) break;
-      const plan = inv.subscription_details?.metadata?.plan === 'church' ? 'church' : 'personal';
+      const md = inv.subscription_details?.metadata ?? {};
+      const plan = md.plan === 'church' ? 'church' : 'personal';
+      const owner = (md.ownerType === 'user' || md.ownerType === 'church') && md.ownerId ? { ownerType: md.ownerType as 'user' | 'church', ownerId: md.ownerId } : null;
       await recordSubscriptionPayment({
         provider: 'stripe', externalId: inv.id!, subscriptionId: subId, plan,
-        amountCents: inv.amount_paid, processingCents: processingFee(inv.amount_paid, 'stripe'),
+        amountCents: inv.amount_paid, processingCents: processingFee(inv.amount_paid, 'stripe'), owner,
       });
       break;
     }

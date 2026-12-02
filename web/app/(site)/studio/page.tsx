@@ -1,8 +1,16 @@
 import UploadForm from '@/components/UploadForm';
 import { getI18n } from '@/lib/i18n/server';
+import { currentUser } from '@/lib/auth';
+import { getCreator } from '@/lib/store';
+
+function SignInFirst({ t, next }: { t: (k: string) => string; next: string }) {
+  return <div className="panel" style={{ maxWidth: 560 }}><p>{t('auth.needed')}</p><div><a className="btn primary" href={`/signin?next=${encodeURIComponent(next)}`}>{t('auth.signin')}</a></div></div>;
+}
 
 export default async function StudioPage() {
   const { t } = await getI18n();
+  const user = await currentUser();
+  const creatorName = user?.creatorId ? getCreator(user.creatorId)?.name ?? null : null;
   return (
     <>
       <div className="stack" style={{ gap: 6 }}>
@@ -10,7 +18,7 @@ export default async function StudioPage() {
         <p className="lede">{t('studio.lede')}</p>
       </div>
       <div className="two">
-        <UploadForm />
+        {user ? <UploadForm creatorName={creatorName} defaultName={user.name} /> : <SignInFirst t={t} next="/studio" />}
         <div className="panel studio-help">
           <h3>{t('studio.lrc.title')}</h3>
           <p className="note">{t('studio.lrc.help')}</p>

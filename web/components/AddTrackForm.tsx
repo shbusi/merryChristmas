@@ -5,9 +5,9 @@ import { LOCALES } from '@/lib/i18n/locales';
 import TrackEditor, { emptyTrack, type TrackDraft } from './TrackEditor';
 import { useI18n } from './I18nProvider';
 
-export default function AddTrackForm({ songId, originalLang, lineCount }: { songId: string; originalLang: string; lineCount: number }) {
+export default function AddTrackForm({ songId, originalLang, lineCount, defaultBy }: { songId: string; originalLang: string; lineCount: number; defaultBy: string }) {
   const { t, locale } = useI18n();
-  const [by, setBy] = useState('');
+  const [by, setBy] = useState(defaultBy);
   const [track, setTrack] = useState<TrackDraft>(emptyTrack(locale !== originalLang ? locale : LOCALES.find(l => l !== originalLang)!));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);

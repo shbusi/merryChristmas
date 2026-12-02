@@ -30,7 +30,7 @@ const defaultNotation = (locale: string): Notation => (locale === 'ko' || locale
 const CUE_GAP = 1.2;   // seconds of rest before a line that earns an entry cue
 const CUE_LEAD = 3;    // cue starts this many seconds before the line
 
-export default function Player({ song }: Props) {
+export default function Player({ song, host }: Props & { host: { signedIn: boolean; canHost: boolean } }) {
   const { t, locale } = useI18n();
   const engine = useRef<KaraokeEngine | null>(null);
   const spans = useRef<HTMLSpanElement[][]>([]);
@@ -382,7 +382,7 @@ export default function Player({ song }: Props) {
       </details>
       {error && <p className="err" role="alert">{error}</p>}
     </div>
-    <LivePanel engine={eng} view={view} lines={lines} song={{ id: song.id, title: song.title, creatorName: song.creatorName, melody: song.melody }} />
+    <LivePanel host={host} engine={eng} view={view} lines={lines} song={{ id: song.id, title: song.title, creatorName: song.creatorName, melody: song.melody }} />
     </>
   );
 }

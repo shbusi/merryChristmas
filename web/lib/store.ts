@@ -33,9 +33,21 @@ export type Song = {
   example?: boolean;       // seeded demo content
   createdAt: string;
 };
+export type User = {
+  id: string;
+  email: string;               // lower-cased
+  name: string;
+  creatorId?: string;          // the creator profile this account owns
+  churchId?: string;           // church the user belongs to
+  createdAt: string;
+};
+export type Church = { id: string; name: string; ownerId: string; inviteCode: string; memberIds: string[]; createdAt: string };
+export type AuthSession = { id: string; userId: string; expiresAt: number; createdAt: string };
+export type LoginToken = { hash: string; email: string; name?: string; next?: string; expiresAt: number; usedAt?: number };
 export type Creator = {
   id: string;
   name: string;
+  ownerId?: string;            // user who may change payout details (unset for seeded demo creators)
   payoutMethod: 'stripe' | 'paypal' | null;
   stripeAccountId?: string;
   paypalEmail?: string;
@@ -47,11 +59,14 @@ export type Subscription = {
   externalId: string;
   plan: 'personal' | 'church';
   status: 'active' | 'canceled';
+  ownerType?: 'user' | 'church'; // who the subscription belongs to
+  ownerId?: string;
   createdAt: string;
 };
 export type Room = {
   id: string;
   title: string;
+  hostUserId?: string;          // who opened it (signed-in users)
   visibility: 'public' | 'invite';
   inviteKey?: string;          // required to watch an invite-only room
   sessionId: string;           // live session that drives lyrics (control token = the session's)
@@ -64,6 +79,10 @@ export type Room = {
   endedAt?: string;
 };
 type DB = {
+  users: User[];
+  churches: Church[];
+  authSessions: AuthSession[];
+  loginTokens: LoginToken[];
   rooms: Room[];
   songs: Song[];
   creators: Creator[];
@@ -74,7 +93,7 @@ type DB = {
 
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
 const FILE = path.join(DATA_DIR, 'db.json');
-const empty = (): DB => ({ rooms: [], songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
+const empty = (): DB => ({ users: [], churches: [], authSessions: [], loginTokens: [], rooms: [], songs: [], creators: [], ledger: [], subscriptions: [], plays: {} });
 
 let cache: DB | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -143,6 +162,18 @@ export const ensureCreator = (name: string) => mutate(db => {
   if (!c) { c = { id: newId('cr'), name, payoutMethod: null, createdAt: new Date().toISOString() }; db.creators.push(c) }
   return c;
 });
+/** The signed-in user's creator profile (created on first upload). */
+export const creatorForUser = (userId: string, name: string) => mutate(db => {
+  const u = db.users.find(x => x.id === userId);
+  if (!u) throw new Error('user not found');
+  let c = u.creatorId ? db.creators.find(x => x.id === u.creatorId) : undefined;
+  if (!c) {
+    c = { id: newId('cr'), name: name.slice(0, 80), ownerId: userId, payoutMethod: null, createdAt: new Date().toISOString() };
+    db.creators.push(c);
+    u.creatorId = c.id;
+  }
+  return c;
+});
 export const patchCreator = (id: string, patch: Partial<Creator>) => mutate(db => {
   const c = db.creators.find(x => x.id === id);
   if (!c) throw new Error('creator not found');
@@ -165,6 +196,64 @@ export const patchLedger = (id: string, patch: Partial<LedgerEntry>) => mutate(d
   if (e) Object.assign(e, patch);
   return e;
 });
+
+// accounts
+export const getUser = (id: string) => load().users.find(u => u.id === id);
+export const findUserByEmail = (email: string) => load().users.find(u => u.email === email.toLowerCase());
+export const upsertUserByEmail = (email: string, name?: string) => mutate(db => {
+  const e = email.toLowerCase();
+  let u = db.users.find(x => x.email === e);
+  if (!u) { u = { id: newId('u'), email: e, name: (name || e.split('@')[0]).slice(0, 60), createdAt: new Date().toISOString() }; db.users.push(u) }
+  return u;
+});
+export const patchUser = (id: string, patch: Partial<Pick<User, 'name' | 'creatorId' | 'churchId'>>) => mutate(db => {
+  const u = db.users.find(x => x.id === id);
+  if (!u) throw new Error('user not found');
+  Object.assign(u, patch);
+  return u;
+});
+export const saveLoginToken = (t: LoginToken) => mutate(db => {
+  const now = Date.now();
+  db.loginTokens = db.loginTokens.filter(x => x.expiresAt > now && !x.usedAt);
+  db.loginTokens.push(t);
+  return t;
+});
+/** Single use: marks the token used and returns it, or null if unknown / expired / already used. */
+export const consumeLoginToken = (hash: string) => mutate(db => {
+  const t = db.loginTokens.find(x => x.hash === hash);
+  if (!t || t.usedAt || t.expiresAt < Date.now()) return null;
+  t.usedAt = Date.now();
+  return { ...t };
+});
+export const recentLoginTokens = (email: string, sinceMs: number) => load().loginTokens.filter(t => t.email === email.toLowerCase() && t.expiresAt - 15 * 60_000 > sinceMs).length;
+export const createAuthSession = (s: AuthSession) => mutate(db => {
+  const now = Date.now();
+  db.authSessions = db.authSessions.filter(x => x.expiresAt > now);
+  db.authSessions.push(s);
+  return s;
+});
+export const getAuthSession = (id: string) => load().authSessions.find(s => s.id === id && s.expiresAt > Date.now());
+export const deleteAuthSession = (id: string) => mutate(db => { db.authSessions = db.authSessions.filter(s => s.id !== id) });
+
+// churches
+export const getChurch = (id: string) => load().churches.find(c => c.id === id);
+export const findChurchByInvite = (code: string) => load().churches.find(c => c.inviteCode === code);
+export const createChurch = (c: Church) => mutate(db => {
+  db.churches.push(c);
+  const u = db.users.find(x => x.id === c.ownerId);
+  if (u) u.churchId = c.id;
+  return c;
+});
+export const joinChurch = (churchId: string, userId: string) => mutate(db => {
+  const c = db.churches.find(x => x.id === churchId);
+  const u = db.users.find(x => x.id === userId);
+  if (!c || !u) throw new Error('not found');
+  if (!c.memberIds.includes(userId)) c.memberIds.push(userId);
+  u.churchId = c.id;
+  return c;
+});
+export const activeSubscriptionsFor = (ownerType: 'user' | 'church', ownerId: string) =>
+  load().subscriptions.filter(s => s.status === 'active' && s.ownerType === ownerType && s.ownerId === ownerId);
 
 // live rooms
 export const getRoom = (id: string) => load().rooms.find(r => r.id === id);
