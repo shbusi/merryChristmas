@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Cover from '@/components/Cover';
 import SongLinks from '@/components/SongLinks';
 import { hostOf, withAffiliate } from '@/lib/links';
 import { notFound } from 'next/navigation';
@@ -39,7 +38,6 @@ export default async function SingPage({ params, searchParams }: { params: Promi
     <>
       {run && runIdx >= 0 && <SetlistBar setId={run.id} title={run.title} index={runIdx} items={runItems} />}
       <div className="song-head">
-        <Cover id={song.id} className="thumb" />
         <div className="stack" style={{ gap: 4 }}>
           <Link href="/" className="note" style={{ textDecoration: 'none' }}>{t('sing.back')}</Link>
           <div className="row"><h1 lang={local === song.title ? song.lang : locale}>{local}</h1><RightsPill rights={song.rights} /></div>

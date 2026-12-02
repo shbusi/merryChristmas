@@ -587,3 +587,14 @@ tbody tr:hover td { background: rgba(255, 255, 255, .025) }
 .set-bar > * { min-width: 0; max-width: 100% }
 .page-head > .stack:has(.set-head-row) { display: grid; grid-template-columns: minmax(0, 1fr); width: 100% }
 .set-head-row > * { min-width: 0 }
+
+/* no generated cover art: text-first cards and a plain stage */
+.hero-stage { background: radial-gradient(120% 90% at 50% 0%, #2A2318, #14110D 70%) }
+.hero-stage::after { background: none }
+.song-card { padding: 16px 16px 18px; gap: 8px }
+.song-card .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px }
+.song-card .dur { position: static; background: rgba(255, 255, 255, .06); color: var(--muted) }
+.playdot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); transition: background .2s, color .2s }
+.playdot svg { width: 16px; height: 16px }
+.song-card:hover .playdot, .song-card:focus-visible .playdot { background: var(--gold); color: var(--on-gold) }
+.song-card .t, .song-card .m { padding-inline: 0 }

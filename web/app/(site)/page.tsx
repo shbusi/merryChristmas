@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Cover from '@/components/Cover';
 import { IconCoins, IconGlobe, IconKey, IconPlay } from '@/components/Icons';
 import RightsPill from '@/components/RightsPill';
 import { creatorLabel, fmtDuration } from '@/lib/display';
@@ -29,7 +28,6 @@ export default async function Home() {
         </div>
         {feat && (
           <Link href={`/sing/${feat.id}`} className="hero-stage" aria-label={titleIn(feat, locale)}>
-            <Cover id={feat.id} className="hero-cover" />
             <span className="hero-now"><span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>{titleIn(feat, locale)}</span>
             <span className="hero-lines" aria-hidden="true" lang={feat.lang}>
               {feat.lyrics.slice(0, 2).map((l, i) => {
@@ -53,7 +51,7 @@ export default async function Home() {
           <div className="songs">
             {live.map(r => (
               <Link key={r.id} href={`/watch/${r.id}`} className="song-card live-card">
-                <span className="art"><Cover id={r.id} /><span className="live-badge">{t('live.badge')}</span><span className="playfab" aria-hidden="true"><IconPlay /></span></span>
+                <span className="card-top"><span className="live-badge static">{t('live.badge')}</span><span className="playdot" aria-hidden="true"><IconPlay /></span></span>
                 <span className="t">{r.title}</span>
                 <span className="m">{t('home.watch')}</span>
               </Link>
@@ -73,7 +71,7 @@ export default async function Home() {
             const langs = new Set([s.lang, ...(s.tracks ?? []).map(x => x.lang)]);
             return (
               <Link key={s.id} href={`/sing/${s.id}`} className="song-card">
-                <span className="art"><Cover id={s.id} /><span className="dur num">{fmtDuration(s.durationSec)}</span><span className="playfab" aria-hidden="true"><IconPlay /></span></span>
+                <span className="card-top"><span className="dur num">{fmtDuration(s.durationSec)}</span><span className="playdot" aria-hidden="true"><IconPlay /></span></span>
                 <span className="t" lang={local === s.title ? s.lang : locale}>{local}</span>
                 <span className="m">
                   {local !== s.title && <span lang={s.lang}>{s.title} ·</span>}
