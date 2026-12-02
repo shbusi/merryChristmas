@@ -10,16 +10,18 @@ export type LiveState = {
   track: string;    // which lyrics are sung ('original' or a track id)
   sub: string | null; // language shown under each line
   pron: boolean;    // show pronunciation
+  rate: number;     // practice tempo (1, 0.9, 0.8): song seconds advance this much per real second
+  part: string | null; // focused harmony part
   at: number;       // server epoch ms
   rev: number;      // increases with every update; stale updates are dropped
 };
 
-export const IDLE: LiveState = { songId: null, key: 0, guide: true, playing: false, position: 0, track: 'original', sub: null, pron: false, at: 0, rev: 0 };
+export const IDLE: LiveState = { songId: null, key: 0, guide: true, playing: false, position: 0, track: 'original', sub: null, pron: false, rate: 1, part: null, at: 0, rev: 0 };
 
 /** Song position at a given server time. */
 export function positionAt(s: LiveState, serverNowMs: number): number {
   if (!s.playing) return s.position;
-  return s.position + Math.max(0, serverNowMs - s.at) / 1000;
+  return s.position + (Math.max(0, serverNowMs - s.at) / 1000) * (s.rate || 1);
 }
 
 /**

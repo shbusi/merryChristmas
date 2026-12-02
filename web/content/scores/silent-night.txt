@@ -2,6 +2,7 @@ title: Silent Night
 creator: 예시: 김은혜 반주자
 rights: pd
 lang: en
+key: C
 source: Franz Gruber, 1818 · 퍼블릭 도메인
 bpm: 150
 bar: 6

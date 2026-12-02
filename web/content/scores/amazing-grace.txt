@@ -2,6 +2,7 @@ title: Amazing Grace
 creator: 예시: 김은혜 반주자
 rights: pd
 lang: en
+key: G
 source: John Newton 1779 / New Britain · 퍼블릭 도메인
 bpm: 84
 bar: 3

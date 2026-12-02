@@ -11,6 +11,7 @@ test('positionAt advances only while playing', () => {
   assert.equal(positionAt(s, 3_500), 12.5);
   assert.equal(positionAt({ ...s, playing: false }, 3_500), 10);
   assert.equal(positionAt(s, 500), 10); // never runs backwards
+  assert.equal(positionAt({ ...s, rate: 0.8 }, 3_500), 12); // slowed practice: 2.5 s real = 2 s of song
 });
 
 test('clockOffset picks the lowest-RTT sample', () => {

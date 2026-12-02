@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import type { LyricLine } from './lyrics';
 import type { LedgerEntry } from './payouts';
 import type { LyricTrack } from './tracks';
+import type { Note } from './music/notes';
 
 export type Rights = 'pd' | 'original';
 export type Song = {
@@ -25,6 +26,9 @@ export type Song = {
   lang: string;            // language of `lyrics` (a locale code)
   titles?: Record<string, string>; // title per language, from tracks
   tracks?: LyricTrack[];   // other-language lyrics on the same MR
+  melody?: Note[];         // sung melody at key 0 (from the score, MIDI, or extracted from the guide)
+  doPc?: number;           // pitch class of 'do' at key 0 (for solfège / numbered notation)
+  parts?: Record<string, Note[]>; // harmony guides: alto / tenor / bass (audio stem has the same name)
   example?: boolean;       // seeded demo content
   createdAt: string;
 };

@@ -49,3 +49,37 @@ export async function renderKeys(input: string, dir: string, stem: string, shift
   fs.rmSync(norm, { force: true });
   return done.sort((a, b) => a - b);
 }
+
+/** Decode any audio file to mono float32 PCM (for pitch analysis). */
+export function decodePcm(file: string, sampleRate = 16000): Promise<Float32Array> {
+  return new Promise((resolve, reject) => {
+    const p = spawn('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(sampleRate), '-f', 'f32le', 'pipe:1'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const chunks: Buffer[] = [];
+    let err = '';
+    p.stdout.on('data', (d: Buffer) => chunks.push(d));
+    p.stderr.on('data', d => { err += d });
+    p.on('error', reject);
+    p.on('close', code => {
+      if (code !== 0) return reject(new Error(`ffmpeg decode failed: ${err.slice(-300)}`));
+      const buf = Buffer.concat(chunks);
+      resolve(new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.byteLength / 4)));
+    });
+  });
+}
+
+export const RATES = [1, 0.9, 0.8] as const;
+/** File name for a stem at a key and tempo: mr_k-2.m4a, alto_k0_t80.m4a */
+export const variantFile = (stem: string, shift: number, rate = 1) => `${stem}_k${shift}${rate === 1 ? '' : `_t${Math.round(rate * 100)}`}.m4a`;
+
+/** Render one key/tempo variant from the stem's key-0 file (pitch and tempo changed independently). */
+export async function renderVariant(dir: string, stem: string, shift: number, rate: number): Promise<string> {
+  const out = path.join(dir, variantFile(stem, shift, rate));
+  if (fs.existsSync(out)) return out;
+  const src = path.join(dir, variantFile(stem, 0, 1));
+  if (!fs.existsSync(src)) throw new Error(`no source for ${stem}`);
+  const tmp = `${out}.${process.pid}.tmp.m4a`;
+  const filters = [`rubberband=pitch=${Math.pow(2, shift / 12).toFixed(6)}:tempo=${rate}:pitchq=quality`];
+  await run('ffmpeg', ['-y', '-v', 'error', '-i', src, '-af', filters.join(','), '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', tmp]);
+  fs.renameSync(tmp, out);
+  return out;
+}

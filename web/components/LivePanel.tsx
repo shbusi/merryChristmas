@@ -61,7 +61,7 @@ function ObsSection({ engine, song, view }: Props) {
       fetch(`/api/live/sessions/${session.id}/state`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.controlToken}` },
-        body: JSON.stringify({ songId: song.id, key: engine.key, guide: engine.guideOn, playing: engine.playing, position: engine.audiblePosition(), track: v.track, sub: v.sub, pron: v.pron, at: Date.now() + offset.current }),
+        body: JSON.stringify({ songId: song.id, key: engine.key, guide: engine.guideOn, playing: engine.playing, position: engine.audiblePosition(), track: v.track, sub: v.sub, pron: v.pron, rate: engine.rate, part: engine.part, at: Date.now() + offset.current }),
       }).then(r => { if (r.status === 403 || r.status === 404) { setErr(t('live.obs.expired')); setSession(null); try { sessionStorage.removeItem(SESSION_KEY) } catch { /* ok */ } } }).catch(() => {});
     };
     syncClock().then(o => { offset.current = o; push() }).catch(push);

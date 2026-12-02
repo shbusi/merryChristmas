@@ -12,7 +12,7 @@ import { titleIn, type LyricTrack } from '@/lib/tracks';
 import RubyText from './RubyText';
 import { useI18n } from './I18nProvider';
 
-type Song = { id: string; title: string; creatorName: string; hasGuide: boolean; lyrics: LyricLine[]; lang: string; titles?: Record<string, string>; tracks?: LyricTrack[] };
+type Song = { id: string; title: string; creatorName: string; hasGuide: boolean; lyrics: LyricLine[]; lang: string; titles?: Record<string, string>; tracks?: LyricTrack[]; parts?: Record<string, unknown> };
 type Props = { sessionId: string; view: 'overlay' | 'screen'; audio: boolean; offsetMs: number };
 
 const START_LEAD = 0.12; // seconds the follower's audio needs to start; seek slightly ahead
@@ -79,7 +79,7 @@ export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
     songRef.current = s;
     lineEls.current = [];
     engine.current?.dispose();
-    engine.current = audio ? new KaraokeEngine({ urlFor: (stem, k) => mediaUrl(s.id, stem, k), hasGuide: s.hasGuide }) : null;
+    engine.current = audio ? new KaraokeEngine({ urlFor: (stem, k, r) => mediaUrl(s.id, stem, k, r), hasGuide: s.hasGuide, parts: Object.keys(s.parts ?? {}) }) : null;
     setSong(s);
     follow();
   }
@@ -92,6 +92,8 @@ export default function LiveView({ sessionId, view, audio, offsetMs }: Props) {
     try {
       const s = state.current;
       if (e.key !== s.key) await e.setKey(s.key);
+      if (e.rate !== (s.rate || 1)) await e.setRate(s.rate || 1);
+      if (e.part !== (s.part ?? null)) await e.setPart(s.part ?? null);
       if (e.guideOn !== s.guide) e.setGuide(s.guide);
       if (s.playing) {
         if (!e.duration) await e.prepare();

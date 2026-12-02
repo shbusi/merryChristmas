@@ -5,43 +5,55 @@
 //     frame; nothing is driven by setTimeout or <audio>.currentTime.
 //  2. Whole files are fetched and decoded before playback (MRs are a few MB),
 //     so there is no mid-song buffering.
-//  3. Key changes swap to a pre-rendered file (server-side Rubber Band) at the
-//     same position with a short crossfade; no real-time DSP on the device.
+//  3. Key and tempo changes swap to pre-rendered files (server-side Rubber Band) at the
+//     same song position with a short crossfade; no real-time DSP on the device.
 //  4. Output latency (and a user offset for Bluetooth) is subtracted from the
 //     lyric clock so highlights match what the singer hears.
+//
+// All public positions are in *song* seconds (the timing of lyrics and melody),
+// even when playing a slowed practice version.
 
-export type Stem = 'mr' | 'guide';
 export type EngineOptions = {
-  urlFor: (stem: Stem, key: number) => string;
+  urlFor: (stem: string, key: number, rate: number) => string;
   hasGuide: boolean;
+  parts?: string[];          // harmony guide stems, e.g. ['alto', 'tenor', 'bass']
   onEnded?: () => void;
 };
 
-const FADE = 0.03; // seconds; crossfade on key change / pause to avoid clicks
+const FADE = 0.03;           // seconds; crossfade on key change / pause to avoid clicks
+const OTHERS = 0.3;          // level of the non-selected voices when a part is focused
 
 export class KaraokeEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
-  private guideGain!: GainNode;
+  private voiceGains = new Map<string, GainNode>();
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private sources: { src: AudioBufferSourceNode; gain: GainNode }[] = [];
-  private startedAt = 0;      // ctx time at which song position 0 would have played
+  private startedAt = 0;      // ctx time at which buffer offset 0 would have played
   private pausedAt = 0;       // song position while paused
   private _key = 0;
+  private _rate = 1;
   private _playing = false;
-  private _guide = true;
+  private _guideVol = 0.8;
+  private _part: string | null = null;  // null = melody guide only
+  private _solo = false;                // focused part only (others silent)
   private endTimer = 0;
-  userOffsetMs = 0;           // + means lyrics should appear later (e.g. Bluetooth)
-  duration = 0;
   private listeners = new Set<() => void>();
+  userOffsetMs = 0;           // + means lyrics should appear later (e.g. Bluetooth)
+  duration = 0;               // song seconds
 
   constructor(private opts: EngineOptions) {}
 
   get key() { return this._key }
+  get rate() { return this._rate }
   get playing() { return this._playing }
-  get guideOn() { return this._guide }
+  get guideOn() { return this._guideVol > 0 }
+  get guideVolume() { return this._guideVol }
+  get part() { return this._part }
+  get solo() { return this._solo }
+  get parts() { return this.opts.parts ?? [] }
 
-  /** Notified after play / pause / seek / key / guide changes (used to mirror state to live sessions). */
+  /** Notified after play / pause / seek / key / tempo / guide / part changes (mirrored to live sessions). */
   onChange(fn: () => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn) }
   private emit() { for (const fn of this.listeners) { try { fn() } catch { /* listener errors stay local */ } } }
 
@@ -52,47 +64,65 @@ export class KaraokeEngine {
       this.ctx = new AC({ latencyHint: 'interactive' });
       this.master = this.ctx.createGain();
       this.master.connect(this.ctx.destination);
-      this.guideGain = this.ctx.createGain();
-      this.guideGain.gain.value = this._guide ? 0.8 : 0;
-      this.guideGain.connect(this.master);
+      for (const v of this.voices()) {
+        const g = this.ctx.createGain();
+        g.gain.value = this.voiceLevel(v);
+        g.connect(this.master);
+        this.voiceGains.set(v, g);
+      }
     }
     return this.ctx;
   }
 
-  private load(stem: Stem, key: number, onProgress?: (p: number) => void): Promise<AudioBuffer> {
-    const id = `${stem}:${key}`;
+  private voices(): string[] { return [...(this.opts.hasGuide ? ['guide'] : []), ...this.parts] }
+
+  /** Gain of a guide voice for the current volume / part focus. */
+  private voiceLevel(v: string): number {
+    const vol = this._guideVol;
+    if (!this._part) return v === 'guide' ? vol : 0;
+    if (v === this._part) return vol;
+    return this._solo ? 0 : vol * OTHERS;
+  }
+
+  /** Stems that must be loaded to play: the MR, the melody guide, and the parts once one is chosen. */
+  private stems(): string[] { return ['mr', ...(this.opts.hasGuide ? ['guide'] : []), ...(this._part ? this.parts : [])] }
+
+  private load(stem: string, key: number, rate: number, onProgress?: (p: number) => void): Promise<AudioBuffer> {
+    const id = `${stem}:${key}:${rate}`;
     let p = this.buffers.get(id);
     if (!p) {
       const ctx = this.ensureCtx();
-      p = fetchWithProgress(this.opts.urlFor(stem, key), onProgress).then(ab => ctx.decodeAudioData(ab));
+      p = fetchWithProgress(this.opts.urlFor(stem, key, rate), onProgress).then(ab => ctx.decodeAudioData(ab));
       p.catch(() => this.buffers.delete(id)); // allow retry
       this.buffers.set(id, p);
     }
     return p;
   }
 
-  private stems(): Stem[] { return this.opts.hasGuide ? ['mr', 'guide'] : ['mr'] }
-
   /** Fetch + decode the current key (and warm neighbours so ± is instant). */
   async prepare(onProgress?: (p: number) => void): Promise<void> {
     this.ensureCtx();
     const stems = this.stems();
     const progress = new Array(stems.length).fill(0);
-    const bufs = await Promise.all(stems.map((s, i) => this.load(s, this._key, p => { progress[i] = p; onProgress?.(progress.reduce((a, b) => a + b, 0) / stems.length) })));
-    this.duration = bufs[0].duration;
-    this.warm(this._key);
+    const bufs = await Promise.all(stems.map((s, i) => this.load(s, this._key, this._rate, p => { progress[i] = p; onProgress?.(progress.reduce((a, b) => a + b, 0) / stems.length) })));
+    this.duration = bufs[0].duration * this._rate;
+    this.warm();
   }
 
-  private warm(key: number) {
-    for (const k of [key - 1, key + 1]) if (k >= -6 && k <= 6) for (const s of this.stems()) this.load(s, k).catch(() => {});
+  private warm() {
+    if (this._rate !== 1) return;
+    for (const k of [this._key - 1, this._key + 1]) if (k >= -6 && k <= 6) for (const s of this.stems()) this.load(s, k, 1).catch(() => {});
+  }
+
+  private outLatency(): number {
+    const ctx = this.ctx;
+    return ctx ? ((ctx as AudioContext & { outputLatency?: number }).outputLatency ?? ctx.baseLatency ?? 0) : 0;
   }
 
   /** Song position as it comes out of the speakers (output latency removed, no user offset). */
   audiblePosition(): number {
     if (!this.ctx || !this._playing) return this.pausedAt;
-    const ctx = this.ctx;
-    const out = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? ctx.baseLatency ?? 0;
-    return Math.max(0, ctx.currentTime - this.startedAt - out);
+    return Math.max(0, (this.ctx.currentTime - this.startedAt - this.outLatency()) * this._rate);
   }
 
   /** Song position for lyric display: audible position minus the user's sync offset. */
@@ -100,8 +130,12 @@ export class KaraokeEngine {
     return this._playing ? this.audiblePosition() - this.userOffsetMs / 1000 : this.pausedAt;
   }
 
+  private rawPosition(): number {
+    return this.ctx && this._playing ? (this.ctx.currentTime - this.startedAt) * this._rate : this.pausedAt;
+  }
+
   /**
-   * Audio for a live broadcast: the music (MR + guide, as heard) plus an optional microphone.
+   * Audio for a live broadcast: the music (MR + guides, as heard) plus an optional microphone.
    * The music is delayed by `micLatencyS` so the singer's voice, which reaches the browser
    * late by the input latency, lands on the beat in the stream.
    */
@@ -136,17 +170,18 @@ export class KaraokeEngine {
     };
   }
 
-  private rawPosition(): number {
-    return this.ctx && this._playing ? this.ctx.currentTime - this.startedAt : this.pausedAt;
-  }
+  /** The engine's AudioContext (created on demand), e.g. to analyse the microphone on the same clock. */
+  audioContext(): AudioContext { return this.ensureCtx() }
 
-  private async startAt(offset: number) {
+  private async startAt(songSec: number) {
     const ctx = this.ensureCtx();
     if (ctx.state === 'suspended') await ctx.resume();
-    const bufs = await Promise.all(this.stems().map(s => this.load(s, this._key)));
+    const stems = this.stems();
+    const bufs = await Promise.all(stems.map(s => this.load(s, this._key, this._rate)));
     const when = ctx.currentTime + 0.05; // schedule slightly ahead so all stems start sample-aligned
     this.stopSources(when);
-    offset = Math.max(0, Math.min(offset, bufs[0].duration - 0.01));
+    this.duration = bufs[0].duration * this._rate;
+    const offset = Math.max(0, Math.min(songSec / this._rate, bufs[0].duration - 0.01));
     this.sources = bufs.map((buf, i) => {
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -154,7 +189,7 @@ export class KaraokeEngine {
       gain.gain.setValueAtTime(0, when);
       gain.gain.linearRampToValueAtTime(1, when + FADE);
       src.connect(gain);
-      gain.connect(i === 0 ? this.master : this.guideGain);
+      gain.connect(stems[i] === 'mr' ? this.master : this.voiceGains.get(stems[i])!);
       src.start(when, offset);
       return { src, gain };
     });
@@ -197,25 +232,53 @@ export class KaraokeEngine {
 
   async seek(sec: number) {
     if (this._playing) await this.startAt(sec);
-    else this.pausedAt = Math.max(0, Math.min(sec, this.duration));
+    else this.pausedAt = Math.max(0, Math.min(sec, this.duration || sec));
     this.emit();
   }
 
-  /** Switch to a pre-rendered key at the current position. */
+  /** Swap to another pre-rendered version (key and/or tempo) at the current song position. */
+  private async swap(key: number, rate: number) {
+    await Promise.all(this.stems().map(s => this.load(s, key, rate))); // keep playing the old one while loading
+    const pos = this.rawPosition();
+    this._key = key;
+    this._rate = rate;
+    if (this._playing) await this.startAt(pos);
+    this.warm();
+    this.emit();
+  }
+
   async setKey(key: number) {
     if (key === this._key || key < -6 || key > 6) return;
-    const pos = this.rawPosition();
-    await Promise.all(this.stems().map(s => this.load(s, key))); // keep playing old key while loading
-    const resumeAt = this._playing ? this.rawPosition() : pos;
-    this._key = key;
-    if (this._playing) await this.startAt(resumeAt);
-    this.warm(key);
-    this.emit();
+    await this.swap(key, this._rate);
   }
 
-  setGuide(on: boolean) {
-    this._guide = on;
-    if (this.ctx) this.guideGain.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, 0.02);
+  /** Practice tempo (1, 0.9, 0.8): pitch stays the same. */
+  async setRate(rate: number) {
+    if (rate === this._rate || ![1, 0.9, 0.8].includes(rate)) return;
+    await this.swap(this._key, rate);
+  }
+
+  private applyLevels() {
+    if (!this.ctx) return;
+    for (const [v, g] of this.voiceGains) g.gain.setTargetAtTime(this.voiceLevel(v), this.ctx.currentTime, 0.03);
+  }
+
+  setGuideVolume(v: number) {
+    this._guideVol = Math.max(0, Math.min(1, v));
+    this.applyLevels();
+    this.emit();
+  }
+  /** Back-compat: guide on/off. */
+  setGuide(on: boolean) { this.setGuideVolume(on ? (this._guideVol || 0.8) : 0) }
+
+  /** Focus a harmony part (null = melody only). Loads that key's part stems when first used. */
+  async setPart(part: string | null, solo = this._solo) {
+    if (part && !this.parts.includes(part)) return;
+    const needLoad = !!part && !this._part;
+    this._part = part;
+    this._solo = solo;
+    this.applyLevels();
+    if (needLoad && this._playing) await this.startAt(this.rawPosition()); // bring the part stems in
     this.emit();
   }
 
@@ -226,6 +289,7 @@ export class KaraokeEngine {
     this.ctx?.close().catch(() => {});
     this.ctx = null;
     this.buffers.clear();
+    this.voiceGains.clear();
   }
 }
 

@@ -22,13 +22,16 @@ export async function POST(req: Request) {
   const lrc = String(form.get('lrc') ?? '');
   const mr = form.get('mr');
   const guide = form.get('guide');
+  const midi = form.get('midi');
+  const partFiles = Object.fromEntries(['alto', 'tenor', 'bass'].map(p => [p, form.get(`part_${p}`)]).filter(([, f]) => f instanceof File && f.size > 0)) as Record<string, File>;
 
   if (!title || !creatorName) return fail(t('err.upload.titleCreator'));
   if (rights === 'licensed') return fail(t('err.upload.licensed'));
   if (rights !== 'pd' && rights !== 'original') return fail(t('err.upload.rights'));
   if (form.get('attest') !== 'on') return fail(t('err.upload.attest'));
   if (!(mr instanceof File) || mr.size === 0) return fail(t('err.upload.noMr'));
-  for (const f of [mr, guide]) {
+  if (midi instanceof File && midi.size > 0 && (midi.size > 1024 * 1024 || !/\.midi?$/i.test(midi.name))) return fail(t('err.upload.midi'));
+  for (const f of [mr, guide, ...Object.values(partFiles)]) {
     if (!(f instanceof File) || f.size === 0) continue;
     if (f.size > MAX_BYTES) return fail(t('err.upload.tooBig'));
     if (!AUDIO_EXT.test(f.name)) return fail(t('err.upload.type'));
@@ -53,6 +56,9 @@ export async function POST(req: Request) {
   const creator = await ensureCreator(creatorName);
   const mrPath = saveUpload(id, mr.name, Buffer.from(await mr.arrayBuffer()));
   const guidePath = guide instanceof File && guide.size > 0 ? saveUpload(id, 'guide-' + guide.name, Buffer.from(await guide.arrayBuffer())) : undefined;
+  const midiPath = midi instanceof File && midi.size > 0 ? saveUpload(id, 'melody.mid', Buffer.from(await midi.arrayBuffer())) : undefined;
+  const partPaths: Record<string, string> = {};
+  for (const [name, f] of Object.entries(partFiles)) partPaths[name] = saveUpload(id, `part-${name}-${f.name}`, Buffer.from(await f.arrayBuffer()));
 
   await upsertSong({
     id, title, creatorId: creator.id, creatorName, rights: rights as Rights, source,
@@ -60,6 +66,6 @@ export async function POST(req: Request) {
     titles: Object.fromEntries(tracks.filter(x => x.title).map(x => [x.lang, x.title!])),
     createdAt: new Date().toISOString(),
   });
-  processSongInBackground(id, mrPath, guidePath);
+  processSongInBackground(id, mrPath, guidePath, { midiPath, partPaths });
   return json({ id }, 202);
 }

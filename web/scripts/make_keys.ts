@@ -8,7 +8,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const songsRoot = path.join(MEDIA_DIR, 'songs');
 
-type Seed = { id: string; title: string; creatorName: string; rights: string; lang?: string; source: string; durationSec: number; lyrics: unknown[]; example: boolean };
+type Seed = { id: string; title: string; creatorName: string; rights: string; lang?: string; source: string; durationSec: number; lyrics: unknown[]; example: boolean; melody?: unknown[]; parts?: Record<string, unknown[]>; doPc?: number };
 
 const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 db.songs ||= []; db.creators ||= []; db.ledger ||= []; db.subscriptions ||= []; db.plays ||= {};
@@ -21,6 +21,11 @@ for (const id of fs.readdirSync(songsRoot)) {
   const t = Date.now();
   const keys = await renderKeys(path.join(dir, 'mr_src.wav'), dir, 'mr');
   await renderKeys(path.join(dir, 'guide_src.wav'), dir, 'guide');
+  // harmony parts: key 0 only; other keys/tempos are rendered on first request by the media route
+  for (const part of Object.keys(seed.parts ?? {})) {
+    const src = path.join(dir, `${part}_src.wav`);
+    if (fs.existsSync(src)) await renderKeys(src, dir, part, [0]);
+  }
   let creator = db.creators.find((c: { name: string }) => c.name === seed.creatorName);
   if (!creator) {
     creator = { id: `cr_${id.replace(/[^a-z0-9]/g, '').slice(0, 10)}${db.creators.length}`, name: seed.creatorName, payoutMethod: null, createdAt: new Date().toISOString() };
@@ -29,6 +34,7 @@ for (const id of fs.readdirSync(songsRoot)) {
   const song = {
     id, title: seed.title, creatorId: creator.id, creatorName: seed.creatorName, rights: seed.rights, source: seed.source,
     status: 'ready', keys, hasGuide: true, durationSec: seed.durationSec, lyrics: seed.lyrics, lang: seed.lang ?? 'en', example: seed.example,
+    melody: seed.melody ?? [], parts: seed.parts ?? {}, doPc: seed.doPc ?? 0,
     createdAt: db.songs.find((s: { id: string }) => s.id === id)?.createdAt ?? new Date().toISOString(),
     // keep lyric tracks people added; demo tracks are refreshed by sync_tracks.ts
     tracks: db.songs.find((s: { id: string }) => s.id === id)?.tracks ?? [],

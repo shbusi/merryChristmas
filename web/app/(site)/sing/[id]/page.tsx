@@ -34,6 +34,7 @@ export default async function SingPage({ params, searchParams }: { params: Promi
         <Player song={{
           id: song.id, title: local, creatorName: song.creatorName, keys: song.keys, hasGuide: song.hasGuide,
           lyrics: song.lyrics, durationSec: song.durationSec, lang: song.lang, tracks: song.tracks ?? [],
+          melody: song.melody ?? [], doPc: song.doPc ?? 0, parts: song.parts ?? {},
         }} />
         <TipPanel
           songId={song.id}

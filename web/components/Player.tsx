@@ -1,23 +1,34 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KaraokeEngine } from '@/lib/audio/engine';
+import { MicPitch, type MicSample } from '@/lib/audio/mic';
 import { LOCALE_NAMES, isLocale } from '@/lib/i18n/locales';
 import { NEEDS_PRON } from '@/lib/i18n/pron';
 import { lineAt, type LyricLine } from '@/lib/lyrics';
 import { buildView, defaultView, type LyricView } from '@/lib/lyric-view';
 import { mediaUrl } from '@/lib/media-url';
+import { accuracy, type Notation, type Note } from '@/lib/music/notes';
 import { singOptions, subOptions, type LyricTrack } from '@/lib/tracks';
+import KeyCoach from './KeyCoach';
 import LivePanel from './LivePanel';
+import PitchRoll from './PitchRoll';
 import RubyText from './RubyText';
 import { useI18n } from './I18nProvider';
 
-type Props = { song: { id: string; title: string; creatorName: string; keys: number[]; hasGuide: boolean; lyrics: LyricLine[]; durationSec: number; lang: string; tracks: LyricTrack[] } };
+type Props = { song: {
+  id: string; title: string; creatorName: string; keys: number[]; hasGuide: boolean; lyrics: LyricLine[]; durationSec: number;
+  lang: string; tracks: LyricTrack[]; melody: Note[]; doPc: number; parts: Record<string, Note[]>;
+} };
 
 const OFFSET_KEY = 'cy:offsetMs';
 const VIEW_KEY = 'cy:view';
+const PRACTICE_KEY = 'cy:practice';
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const readOffset = () => { try { return Number(localStorage.getItem(OFFSET_KEY)) || 0 } catch { return 0 } };
 const langName = (l: string) => (isLocale(l) ? LOCALE_NAMES[l] : l);
+const defaultNotation = (locale: string): Notation => (locale === 'ko' || locale === 'ja' ? 'solfege' : locale.startsWith('zh') ? 'number' : 'none');
+const CUE_GAP = 1.2;   // seconds of rest before a line that earns an entry cue
+const CUE_LEAD = 3;    // cue starts this many seconds before the line
 
 export default function Player({ song }: Props) {
   const { t, locale } = useI18n();
@@ -30,20 +41,33 @@ export default function Player({ song }: Props) {
   const painted = useRef({ line: -2, syl: -2 });
   const counted = useRef(false);
   const raf = useRef(0);
+  const mic = useRef<MicPitch | null>(null);
+  const samples = useRef<MicSample[]>([]);
+  const lastLine = useRef(-1);
+  const loopRef = useRef<number | null>(null);
 
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [key, setKey] = useState(0);
-  const [keyBusy, setKeyBusy] = useState(false);
-  const [guide, setGuide] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [guideVol, setGuideVol] = useState(0.8);
+  const [rate, setRate] = useState(1);
+  const [part, setPart] = useState<string | null>(null);
+  const [solo, setSolo] = useState(false);
+  const [loopLine, setLoopLine] = useState<number | null>(null);
+  const [micOn, setMicOn] = useState(false);
+  const [feedback, setFeedback] = useState<{ line: number; score: number } | null>(null);
+  const [notation, setNotation] = useState<Notation>(() => defaultNotation(locale));
+  const [showRoll, setShowRoll] = useState(true);
   const [offset, setOffset] = useState(0);
   const [duration, setDuration] = useState(song.durationSec);
   const [error, setError] = useState('');
   const [eng, setEng] = useState<KaraokeEngine | null>(null);
   const [view, setView] = useState<LyricView>(() => defaultView(song, locale));
+  loopRef.current = loopLine;
 
-  // Restore the reader's last sub/pron choice where this song supports it.
+  // Restore per-reader preferences.
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as Partial<LyricView> | null;
@@ -52,8 +76,15 @@ export default function Player({ song }: Props) {
         sub: saved.sub === null || (saved.sub && subOptions(song).includes(saved.sub)) ? saved.sub ?? null : v.sub,
         pron: typeof saved.pron === 'boolean' ? saved.pron : v.pron,
       }));
+      const p = JSON.parse(localStorage.getItem(PRACTICE_KEY) ?? 'null') as { notation?: Notation; showRoll?: boolean; guideVol?: number } | null;
+      if (p?.notation) setNotation(p.notation);
+      if (typeof p?.showRoll === 'boolean') setShowRoll(p.showRoll);
+      if (typeof p?.guideVol === 'number') setGuideVol(p.guideVol);
     } catch { /* private mode */ }
   }, [song]);
+  const savePractice = (patch: object) => {
+    try { localStorage.setItem(PRACTICE_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(PRACTICE_KEY) ?? '{}'), ...patch })) } catch { /* ok */ }
+  };
   const updateView = (patch: Partial<LyricView>) => setView(v => {
     const next = { ...v, ...patch };
     try { localStorage.setItem(VIEW_KEY, JSON.stringify({ sub: next.sub, pron: next.pron })) } catch { /* ok */ }
@@ -65,10 +96,16 @@ export default function Player({ song }: Props) {
   linesRef.current = lines;
   useEffect(() => { painted.current = { line: -2, syl: -2 } }, [lines]);
 
+  const partNames = Object.keys(song.parts ?? {});
+  const rollNotes = part && song.parts[part] ? song.parts[part] : song.melody;
   const minKey = Math.min(...song.keys), maxKey = Math.max(...song.keys);
   const sings = singOptions(song);
   const subs = subOptions(song).filter(l => l !== lines.lang);
   const pronUseful = NEEDS_PRON.has(lines.lang) || (lines.subLang ? NEEDS_PRON.has(lines.subLang) : false);
+  const rollNotesRef = useRef(rollNotes);
+  rollNotesRef.current = rollNotes;
+  const keyRef = useRef(key);
+  keyRef.current = key;
 
   const countPlay = useCallback(() => {
     if (counted.current) return;
@@ -78,17 +115,20 @@ export default function Player({ song }: Props) {
 
   useEffect(() => {
     const e = new KaraokeEngine({
-      urlFor: (stem, k) => mediaUrl(song.id, stem, k),
+      urlFor: (stem, k, r) => mediaUrl(song.id, stem, k, r),
       hasGuide: song.hasGuide,
+      parts: Object.keys(song.parts ?? {}),
       onEnded: () => { setPlaying(false); countPlay(); counted.current = false; paint(0, true) },
     });
     e.userOffsetMs = readOffset();
     setOffset(e.userOffsetMs);
     engine.current = e;
     setEng(e);
-    return () => { cancelAnimationFrame(raf.current); e.dispose(); engine.current = null; setEng(null) };
+    return () => { cancelAnimationFrame(raf.current); mic.current?.stop(); mic.current = null; e.dispose(); engine.current = null; setEng(null) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song.id, song.hasGuide]);
+
+  useEffect(() => { engine.current?.setGuideVolume(guideVol) }, [guideVol, eng]);
 
   /** Update highlight classes directly on the DOM: no React re-render per frame. */
   function paint(time: number, force = false) {
@@ -106,8 +146,17 @@ export default function Player({ song }: Props) {
       spans.current[li]?.forEach((sp, j) => { if (sp) sp.className = j < sylIdx ? 'syl done' : j === sylIdx ? 'syl on' : 'syl' });
     }
     painted.current = { line: li, syl: sylIdx };
-    const first = lyr[0]?.start ?? 0;
-    if (countRef.current) countRef.current.textContent = time < first && engine.current?.playing ? t('player.intro', { n: Math.ceil(first - time) }) : '';
+
+    // entry cue: intro countdown, then ● ● ● before any line that follows a rest
+    let cue = '';
+    const next = lyr[li + 1];
+    if (engine.current?.playing && next) {
+      const prevEnd = li >= 0 ? lyr[li].end : 0;
+      const left = next.start - time;
+      if (li < 0) cue = t('player.intro', { n: Math.ceil(left) });
+      else if (next.start - prevEnd >= CUE_GAP && time >= prevEnd && left <= CUE_LEAD && left > 0) cue = '●'.repeat(Math.min(3, Math.ceil(left)));
+    }
+    if (countRef.current && countRef.current.textContent !== cue) countRef.current.textContent = cue;
   }
 
   function loop() {
@@ -118,6 +167,20 @@ export default function Player({ song }: Props) {
     if (seekRef.current && document.activeElement !== seekRef.current) seekRef.current.value = String(Math.max(0, time));
     if (timeRef.current) timeRef.current.textContent = fmt(Math.max(0, time));
     if (time > 30) countPlay();
+    const lyr = linesRef.current.lyrics;
+    // repeat one line
+    const lp = loopRef.current;
+    if (lp !== null && lyr[lp] && time > lyr[lp].end + 0.4) { e.seek(Math.max(0, lyr[lp].start - 1.5)); samples.current = [] }
+    // per-line pitch feedback when the singer moves on
+    const li = lineAt(lyr, time);
+    if (li !== lastLine.current) {
+      const done = lastLine.current;
+      lastLine.current = li;
+      if (mic.current && done >= 0 && li === done + 1 && rollNotesRef.current.length) {
+        const score = accuracy(samples.current, rollNotesRef.current, keyRef.current, lyr[done].start, lyr[done].end + 0.2);
+        if (score !== null) setFeedback({ line: done, score });
+      }
+    }
     if (e.playing) raf.current = requestAnimationFrame(loop);
   }
 
@@ -137,13 +200,18 @@ export default function Player({ song }: Props) {
     }
   }
 
-  async function changeKey(next: number) {
+  async function withBusy(fn: () => Promise<void>, errKey: string) {
+    setBusy(true);
+    try { await fn() } catch { setError(t(errKey)) }
+    setBusy(false);
+  }
+  const changeKey = (next: number) => {
     const e = engine.current;
     if (!e || next < minKey || next > maxKey) return;
-    setKeyBusy(true);
-    try { await e.setKey(next); setKey(next) } catch { setError(t('player.err.key')) }
-    setKeyBusy(false);
-  }
+    return withBusy(async () => { await e.setKey(next); setKey(next) }, 'player.err.key');
+  };
+  const changeRate = (r: number) => withBusy(async () => { await engine.current?.setRate(r); setRate(r) }, 'player.err.key');
+  const changePart = (p: string | null, s = solo) => withBusy(async () => { await engine.current?.setPart(p, s); setPart(p); setSolo(s) }, 'player.err.key');
 
   async function seek(v: number) {
     await engine.current?.seek(v);
@@ -156,8 +224,36 @@ export default function Player({ song }: Props) {
     try { localStorage.setItem(OFFSET_KEY, String(v)) } catch { /* private mode */ }
   }
 
+  async function toggleMic() {
+    const e = engine.current;
+    if (!e) return;
+    if (mic.current) { mic.current.stop(); mic.current = null; setMicOn(false); setFeedback(null); return }
+    setError('');
+    try {
+      const m = new MicPitch(e.audioContext());
+      await m.start(midi => {
+        const now = (engine.current?.position() ?? 0) - m.inputLatency();
+        const arr = samples.current;
+        arr.push({ t: now, midi });
+        if (arr.length > 2000) arr.splice(0, arr.length - 1500);
+      });
+      mic.current = m;
+      setMicOn(true);
+    } catch {
+      setError(t('practice.micBlocked'));
+    }
+  }
+
+  function toggleLoop() {
+    if (loopLine !== null) { setLoopLine(null); return }
+    const li = lineAt(linesRef.current.lyrics, engine.current?.position() ?? 0);
+    setLoopLine(Math.max(0, li));
+  }
+
   // Re-apply classes after React renders (key change, view change) at the current position, not 0.
   useEffect(() => { paint(engine.current?.position() ?? 0, true) });
+
+  const fbText = feedback ? (feedback.score >= 0.7 ? t('practice.fb.good') : feedback.score >= 0.4 ? t('practice.fb.ok') : t('practice.fb.try')) : '';
 
   return (
     <>
@@ -185,6 +281,32 @@ export default function Player({ song }: Props) {
           </button>
         )}
       </div>
+
+      {song.melody.length > 0 && (
+        <div className="roll-wrap">
+          <div className="roll-head">
+            <button className="switch" aria-pressed={showRoll} onClick={() => { setShowRoll(!showRoll); savePractice({ showRoll: !showRoll }) }}>
+              <span className="dot" aria-hidden="true" />{t('practice.roll')}
+            </button>
+            {showRoll && (
+              <label className="mini">{t('practice.notation')}
+                <select value={notation} onChange={e => { const v = e.target.value as Notation; setNotation(v); savePractice({ notation: v }) }}>
+                  <option value="none">{t('practice.notation.none')}</option>
+                  <option value="solfege">{t('practice.notation.solfege')}</option>
+                  <option value="number">{t('practice.notation.number')}</option>
+                  <option value="letter">{t('practice.notation.letter')}</option>
+                </select>
+              </label>
+            )}
+            {micOn && fbText && <span className={`fb ${feedback!.score >= 0.7 ? 'good' : feedback!.score >= 0.4 ? 'ok' : 'try'}`} role="status">{fbText} · {Math.round(feedback!.score * 100)}%</span>}
+          </div>
+          {showRoll && (
+            <PitchRoll notes={rollNotes} keyShift={key} doPc={song.doPc} notation={notation} locale={locale}
+              getTime={() => engine.current?.position() ?? 0} samples={samples} ariaLabel={t('practice.rollAria')} />
+          )}
+        </div>
+      )}
+
       <div className="countin" ref={countRef} aria-hidden="true" />
       <div className="lyrics">
         {lines.lyrics.map((line, i) => (
@@ -196,6 +318,7 @@ export default function Player({ song }: Props) {
                   {s.space ? ' ' : ''}
                 </span>
               ))}
+              {loopLine === i && <span className="pill loop-pill">{t('practice.looping')}</span>}
             </div>
             {lines.pron[i] && <div className="pron" lang={`${lines.lang}-Latn`}>{lines.pron[i]}</div>}
             {lines.sub[i] && <div className="sub" lang={lines.subLang ?? undefined}><RubyText text={lines.sub[i]!} reading={view.pron} /></div>}
@@ -213,16 +336,43 @@ export default function Player({ song }: Props) {
           {playing ? t('player.pause') : loading > 0 && !ready ? t('player.loading', { p: Math.round(loading * 100) }) : t('player.play')}
         </button>
         <div className="ctl">{t('player.key')}
-          <button onClick={() => changeKey(key - 1)} disabled={keyBusy || key <= minKey} aria-label={t('player.keyDown')}>♭</button>
+          <button onClick={() => changeKey(key - 1)} disabled={busy || key <= minKey} aria-label={t('player.keyDown')}>♭</button>
           <b className="num">{key > 0 ? `+${key}` : key}</b>
-          <button onClick={() => changeKey(key + 1)} disabled={keyBusy || key >= maxKey} aria-label={t('player.keyUp')}>♯</button>
+          <button onClick={() => changeKey(key + 1)} disabled={busy || key >= maxKey} aria-label={t('player.keyUp')}>♯</button>
         </div>
         {song.hasGuide && (
-          <button className="switch" aria-pressed={guide} onClick={() => { const v = !guide; setGuide(v); engine.current?.setGuide(v) }}>
-            <span className="dot" aria-hidden="true" />{guide ? t('player.guideOn') : t('player.guideOff')}
-          </button>
+          <label className="mini vol">{t('practice.guideVol')}
+            <input type="range" min={0} max={1} step={0.05} value={guideVol} onChange={e => { const v = Number(e.target.value); setGuideVol(v); savePractice({ guideVol: v }) }} aria-label={t('practice.guideVol')} />
+          </label>
         )}
       </div>
+
+      <div className="practice" role="group" aria-label={t('practice.label')}>
+        <label className="mini">{t('practice.speed')}
+          <select value={rate} onChange={e => changeRate(Number(e.target.value))} disabled={busy}>
+            <option value={1}>100%</option><option value={0.9}>90%</option><option value={0.8}>80%</option>
+          </select>
+        </label>
+        {partNames.length > 0 && (
+          <label className="mini">{t('practice.part')}
+            <select value={part ?? ''} onChange={e => changePart(e.target.value || null)} disabled={busy}>
+              <option value="">{t('practice.part.melody')}</option>
+              {partNames.map(p => <option key={p} value={p}>{t(`practice.part.${p}`)}</option>)}
+            </select>
+          </label>
+        )}
+        {part && <label className="check mini-check"><input type="checkbox" checked={solo} onChange={e => changePart(part, e.target.checked)} /> {t('practice.solo')}</label>}
+        <button aria-pressed={loopLine !== null} onClick={toggleLoop} disabled={!ready}>{loopLine !== null ? t('practice.loopOff') : t('practice.loop')}</button>
+        {song.melody.length > 0 && <button aria-pressed={micOn} onClick={toggleMic}>{micOn ? t('practice.micOff') : t('practice.micOn')}</button>}
+      </div>
+      {micOn && <p className="note">{t('practice.micHelp')}</p>}
+
+      {song.melody.length > 0 && (
+        <details>
+          <summary className="note">{t('coach.summary')}</summary>
+          <KeyCoach melody={song.melody} keys={song.keys} currentKey={key} getCtx={() => engine.current?.audioContext() ?? null} onApply={k => changeKey(k)} />
+        </details>
+      )}
       <details>
         <summary className="note">{t('player.sync.summary')}</summary>
         <label style={{ marginTop: 8 }}>

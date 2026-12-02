@@ -39,7 +39,7 @@ export function publish(id: string, u: Omit<LiveState, 'rev' | 'at'> & { at?: nu
   const now = Date.now();
   // Trust the controller's clock-synced timestamp only when it's plausible.
   const at = typeof u.at === 'number' && Math.abs(u.at - now) < 5000 ? u.at : now;
-  s.state = { songId: u.songId, key: u.key, guide: u.guide, playing: u.playing, position: u.position, track: u.track, sub: u.sub, pron: u.pron, at, rev: s.state.rev + 1 };
+  s.state = { songId: u.songId, key: u.key, guide: u.guide, playing: u.playing, position: u.position, track: u.track, sub: u.sub, pron: u.pron, rate: u.rate, part: u.part, at, rev: s.state.rev + 1 };
   s.touched = now;
   for (const fn of s.subs) fn(s.state);
   return s.state;

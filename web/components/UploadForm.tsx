@@ -7,14 +7,14 @@ import { useI18n } from './I18nProvider';
 
 type Status = { id: string; status: 'processing' | 'ready' | 'failed'; error?: string } | null;
 
-function FileField({ id, name, label, hint, required }: { id: string; name: string; label: string; hint: string; required?: boolean }) {
+function FileField({ id, name, label, hint, required, accept = 'audio/*' }: { id: string; name: string; label: string; hint: string; required?: boolean; accept?: string }) {
   const { t } = useI18n();
   const [file, setFile] = useState<string>('');
   return (
     <div className="stack" style={{ gap: 4 }}>
       <span style={{ fontSize: '.85rem', fontWeight: 500, color: 'var(--muted)' }}>{label}</span>
       <label className="file" htmlFor={id}>
-        <input id={id} name={name} type="file" accept="audio/*" required={required}
+        <input id={id} name={name} type="file" accept={accept} required={required}
           onChange={e => setFile(e.currentTarget.files?.[0]?.name ?? '')} />
         <span className="btn" aria-hidden="true">{file ? t('upload.file.change') : t('upload.file.pick')}</span>
         <span className="name">{file || hint}</span>
@@ -83,6 +83,14 @@ export default function UploadForm() {
         <legend><span className="n">3</span>{t('upload.s3')}</legend>
         <FileField id="mr" name="mr" label={t('upload.mr')} hint={t('upload.mr.hint')} required />
         <FileField id="guide" name="guide" label={t('upload.guide')} hint={t('upload.guide.hint')} />
+        <FileField id="midi" name="midi" label={t('upload.midi')} hint={t('upload.midi.hint')} accept=".mid,.midi,audio/midi" />
+        <details>
+          <summary className="note">{t('upload.parts')}</summary>
+          <div className="stack" style={{ marginTop: 8 }}>
+            <p className="note">{t('upload.parts.help')}</p>
+            {(['alto', 'tenor', 'bass'] as const).map(p => <FileField key={p} id={`part_${p}`} name={`part_${p}`} label={t(`practice.part.${p}`)} hint={t('upload.guide.hint')} />)}
+          </div>
+        </details>
       </fieldset>
       <hr />
       <fieldset disabled={blocked}>

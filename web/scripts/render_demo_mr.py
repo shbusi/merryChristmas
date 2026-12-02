@@ -138,8 +138,10 @@ def render(meta, lines):
         chord_seq.extend(chords)
 
     t = 0.0
+    timeline = []  # (start, end, root, ivs) for harmony parts
     for ci, (root, ivs, units) in enumerate(chord_seq):
         cd = units * unit
+        timeline.append((t, t + cd, root, ivs))
         for m in voice(root, ivs, 55, 67):
             place(mr, t, 0.07 * tone(hz(m), cd, organ, attack=0.06, release=0.15))
         arp = voice(root, ivs, 60, 72)
@@ -153,6 +155,22 @@ def render(meta, lines):
         t += cd
 
     lyric_lines = []
+    melody = []
+    parts = {"alto": [], "tenor": [], "bass": []}
+    stems = {k: np.zeros_like(mr) for k in parts}
+    voice_tone = [(1, 1.0), (2, 0.15)]
+
+    def chord_at(time):
+        for (a, b, root, ivs) in timeline:
+            if a <= time < b:
+                return root, ivs
+        return timeline[-1][2], timeline[-1][3]
+
+    def below(target, root, ivs, lo, hi, avoid=()):
+        # nearest chord tone under `target` (at least a third below), inside [lo, hi]
+        cands = [r for r in range(lo, hi + 1) if (r - root) % 12 in [iv % 12 for iv in ivs] and r <= target - 3 and r % 12 not in avoid]
+        return max(cands) if cands else None
+
     t = intro
     for syl, groups, _ in lines:
         out = []
@@ -160,13 +178,30 @@ def render(meta, lines):
             st = t
             for m, b in g:
                 d = b * unit
-                place(guide, t, 0.30 * tone(hz(m), d, [(1, 1.0), (2, 0.15)], attack=0.02, release=0.06))
+                place(guide, t, 0.30 * tone(hz(m), d, voice_tone, attack=0.02, release=0.06))
+                melody.append({"t": round(t, 3), "d": round(d, 3), "midi": m})
+                root, ivs = chord_at(t + 1e-6)
+                alto = below(m, root, ivs, 55, 69)
+                tenor = below(alto if alto else m, root, ivs, 48, 64, avoid=() if alto is None else ())
+                bass_n = next(r for r in range(40, 53) if (r - root) % 12 == 0)
+                for name, nm in (("alto", alto), ("tenor", tenor)):
+                    if nm is not None:
+                        parts[name].append({"t": round(t, 3), "d": round(d, 3), "midi": nm})
+                        place(stems[name], t, 0.30 * tone(hz(nm), d, voice_tone, attack=0.02, release=0.06))
+                # bass changes only with the chord
+                if not parts["bass"] or parts["bass"][-1]["midi"] != bass_n or parts["bass"][-1]["t"] + parts["bass"][-1]["d"] < t - 1e-3:
+                    parts["bass"].append({"t": round(t, 3), "d": round(d, 3), "midi": bass_n})
+                else:
+                    parts["bass"][-1]["d"] = round(t + d - parts["bass"][-1]["t"], 3)
                 t += d
             out.append({**s, "start": round(st, 3), "end": round(t, 3)})
         lyric_lines.append({"start": out[0]["start"], "end": out[-1]["end"], "syllables": out})
 
-    peak = max(np.abs(mr).max(), np.abs(guide).max(), 1e-9)
-    return mr / peak * 0.9, guide / peak * 0.9, lyric_lines, round(dur, 3)
+    for n in parts["bass"]:
+        place(stems["bass"], n["t"], 0.34 * tone(hz(n["midi"]), n["d"], voice_tone, attack=0.03, release=0.08))
+    peak = max(np.abs(mr).max(), np.abs(guide).max(), *(np.abs(x).max() for x in stems.values()), 1e-9)
+    stems = {k: v / peak * 0.9 for k, v in stems.items()}
+    return mr / peak * 0.9, guide / peak * 0.9, lyric_lines, round(dur, 3), melody, parts, stems
 
 
 def write_wav(path: Path, sig):
@@ -185,11 +220,13 @@ def main():
         if only and sid not in only:
             continue
         meta, lines = parse_score(path)
-        mr, guide, lyric_lines, dur = render(meta, lines)
+        mr, guide, lyric_lines, dur, melody, parts, stems = render(meta, lines)
         out = MEDIA / "songs" / sid
         out.mkdir(parents=True, exist_ok=True)
         write_wav(out / "mr_src.wav", mr)
         write_wav(out / "guide_src.wav", guide)
+        for name, sig in stems.items():
+            write_wav(out / f"{name}_src.wav", sig)
         seed = {
             "id": sid,
             "title": meta["title"],
@@ -199,6 +236,9 @@ def main():
             "source": meta.get("source", ""),
             "durationSec": dur,
             "lyrics": lyric_lines,
+            "melody": melody,
+            "parts": parts,
+            "doPc": NOTE[meta.get("key", "C")[0]] + {"#": 1, "b": -1}.get(meta.get("key", "C")[1:2], 0),
             "example": meta["creator"].startswith("예시"),
         }
         (out / "seed.json").write_text(json.dumps(seed, ensure_ascii=False, indent=1), encoding="utf-8")
