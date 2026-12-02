@@ -598,3 +598,13 @@ tbody tr:hover td { background: rgba(255, 255, 255, .025) }
 .playdot svg { width: 16px; height: 16px }
 .song-card:hover .playdot, .song-card:focus-visible .playdot { background: var(--gold); color: var(--on-gold) }
 .song-card .t, .song-card .m { padding-inline: 0 }
+
+/* projector screen + stream overlay in the site's stage colours */
+body:has(.live-screen) { background: radial-gradient(120% 80% at 50% -10%, #2E2516, #100E0B 65%) fixed }
+.live-screen { color: var(--ink) }
+.live-line { color: rgba(245, 239, 224, .42) }
+.live-screen .live-line.now { color: var(--ink) }
+.live-line .syl.done, .live-line .syl.on { color: var(--gold) }
+.live-head b { color: var(--ink) }
+.live-head span { color: var(--muted) }
+.live-countin { color: var(--gold) }

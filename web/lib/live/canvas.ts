@@ -28,7 +28,8 @@ export type FrameInfo = {
   avatar?: { look: AvatarLook; pose: AvatarPose } | null; // character instead of the singer's face
 };
 
-const COLORS = { bg1: '#0E1F18', bg2: '#163A2B', ink: '#F4F1E6', dim: 'rgba(244,241,230,0.45)', soft: 'rgba(244,241,230,0.78)', gold: '#F2C14E', pine: '#7FD1A8' };
+// same warm dark stage + gold as the site (app/globals.css tokens)
+const COLORS = { bg: '#100E0B', glow: '#2E2516', ink: '#F5EFE0', dim: 'rgba(245,239,224,0.42)', soft: 'rgba(245,239,224,0.78)', muted: '#A89F8C', gold: '#F0C24F', pine: '#7FD1A8', live: '#E5484D' };
 const DISPLAY = '"Gowun Batang", "Noto Serif CJK KR", "Noto Serif CJK JP", "Noto Serif CJK SC", "Noto Serif", Georgia, serif';
 const BODY = '"Noto Sans KR", "Noto Sans CJK JP", "Noto Sans", system-ui, sans-serif';
 
@@ -83,34 +84,70 @@ function drawSmall(ctx: CanvasRenderingContext2D, text: string, cx: number, y: n
 }
 
 export function drawFrame(ctx: CanvasRenderingContext2D, w: number, h: number, f: FrameInfo) {
-  const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, COLORS.bg1);
-  g.addColorStop(1, COLORS.bg2);
-  ctx.fillStyle = g;
+  // stage: near-black with a warm light from above and darker corners
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, w, h);
+  const glow = ctx.createRadialGradient(w / 2, -h * 0.15, 0, w / 2, -h * 0.15, h * 1.15);
+  glow.addColorStop(0, COLORS.glow);
+  glow.addColorStop(1, 'rgba(16,14,11,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+  const vig = ctx.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, w * 0.75);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
 
+  // header: gold mark + brand, then the song
+  const top = h * 0.1, r = h * 0.024, mx = w * 0.05 + r;
+  ctx.strokeStyle = COLORS.gold;
+  ctx.lineWidth = Math.max(2, h * 0.004);
+  ctx.beginPath(); ctx.arc(mx, top - r * 0.55, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = COLORS.gold;
+  ctx.beginPath(); // flame
+  ctx.moveTo(mx, top - r * 1.2);
+  ctx.bezierCurveTo(mx + r * 0.75, top - r * 0.6, mx + r * 0.5, top + r * 0.05, mx, top + r * 0.05);
+  ctx.bezierCurveTo(mx - r * 0.5, top + r * 0.05, mx - r * 0.75, top - r * 0.6, mx, top - r * 1.2);
+  ctx.fill();
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
-  ctx.fillStyle = COLORS.pine;
-  ctx.font = `700 ${Math.round(h * 0.04)}px ${DISPLAY}`;
-  ctx.fillText(f.labels.brand, w * 0.05, h * 0.1);
-  const tx = w * 0.05 + ctx.measureText(f.labels.brand).width + h * 0.04;
   ctx.fillStyle = COLORS.ink;
-  ctx.font = `500 ${Math.round(h * 0.035)}px ${BODY}`;
-  ctx.fillText(f.title, tx, h * 0.1);
-  ctx.fillStyle = COLORS.dim;
-  ctx.font = `400 ${Math.round(h * 0.026)}px ${BODY}`;
+  ctx.font = `700 ${Math.round(h * 0.04)}px ${DISPLAY}`;
+  const bx = mx + r + h * 0.016;
+  ctx.fillText(f.labels.brand, bx, top);
+  const sx = bx + ctx.measureText(f.labels.brand).width + h * 0.03;
+  ctx.fillStyle = 'rgba(245,239,224,0.18)';
+  ctx.fillRect(sx, top - h * 0.034, Math.max(1, h * 0.002), h * 0.044);
+  const tx = sx + h * 0.03;
+  const titleMax = w * 0.95 - tx - (f.live ? h * 0.2 : 0);
+  ctx.fillStyle = COLORS.ink;
+  ctx.font = `500 ${fitFont(ctx, f.title, titleMax, Math.round(h * 0.035), 500, BODY)}px ${BODY}`;
+  ctx.fillText(f.title, tx, top);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = `400 ${fitFont(ctx, f.labels.meta, titleMax, Math.round(h * 0.026), 400, BODY)}px ${BODY}`;
   ctx.fillText(f.labels.meta, tx, h * 0.145);
   if (f.live) {
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#E5484D';
-    ctx.font = `700 ${Math.round(h * 0.03)}px ${BODY}`;
-    ctx.fillText(f.labels.live, w * 0.95, h * 0.1);
+    ctx.font = `700 ${Math.round(h * 0.026)}px ${BODY}`;
+    const lw = ctx.measureText(f.labels.live).width, ph = h * 0.05, pw = lw + h * 0.045, px = w * 0.95 - pw, py = top - ph * 0.72;
+    ctx.fillStyle = COLORS.live;
+    ctx.beginPath(); ctx.roundRect(px, py, pw, ph, ph / 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(f.labels.live, px + pw / 2, py + ph / 2 + 1);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+  // thin gold progress line along the bottom edge
+  const endT = f.lyrics.length ? f.lyrics[f.lyrics.length - 1].end : 0;
+  if (endT > 0) {
+    ctx.fillStyle = 'rgba(245,239,224,0.08)';
+    ctx.fillRect(0, h - h * 0.008, w, h * 0.008);
+    ctx.fillStyle = COLORS.gold;
+    ctx.fillRect(0, h - h * 0.008, w * Math.max(0, Math.min(1, f.t / endT)), h * 0.008);
   }
 
   // with a character, it stands on the left and the lyrics move right
   if (f.avatar) {
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillStyle = 'rgba(240,194,79,0.07)';
     ctx.beginPath(); ctx.ellipse(w * 0.18, h * 0.93, w * 0.13, h * 0.05, 0, 0, Math.PI * 2); ctx.fill();
     drawAvatar(ctx, w * 0.18, h * 0.48, h * 0.36, f.avatar.look, f.avatar.pose);
   }
