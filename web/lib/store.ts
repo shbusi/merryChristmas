@@ -1,6 +1,7 @@
 // Minimal JSON-file database for the MVP (single server process).
 // Swap for Postgres (e.g. Supabase) before running more than one instance:
 // every function here maps to one table and keeps the same signature.
+import type { SongLink } from './links';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -30,6 +31,7 @@ export type Song = {
   melody?: Note[];         // sung melody at key 0 (from the score, MIDI, or extracted from the guide)
   doPc?: number;           // pitch class of 'do' at key 0 (for solfège / numbered notation)
   parts?: Record<string, Note[]>; // harmony guides: alto / tenor / bass (audio stem has the same name)
+  links?: SongLink[];      // sheet music / related books, shown under the player
   example?: boolean;       // seeded demo content
   createdAt: string;
 };

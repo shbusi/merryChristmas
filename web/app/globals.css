@@ -515,3 +515,14 @@ tbody tr:hover td { background: rgba(255, 255, 255, .025) }
 .brand { white-space: nowrap }
 .watch-video > .live-badge { display: none } /* the stream already carries its own LIVE mark */
 .watch-side .pill { justify-self: start }
+
+/* related links under the player */
+.link-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.link-list li { display: flex; gap: 8px; align-items: center }
+.link-list a { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); color: var(--ink); text-decoration: none; transition: border-color .15s, background .15s }
+.link-list a:hover { border-color: rgba(240, 194, 79, .45); background: rgba(255, 255, 255, .06) }
+.link-list a b { font-weight: 500; overflow-wrap: anywhere }
+.link-list a .note { margin-left: auto }
+.link-form { display: grid; grid-template-columns: minmax(0, 140px) minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; align-items: end; margin-top: 12px }
+.link-form .check, .link-form .err, .link-form > div { grid-column: 1 / -1 }
+@media (max-width: 760px) { .link-form { grid-template-columns: minmax(0, 1fr) } }
