@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { tipSplit, TIP_PRESETS_CENTS, usd, type Provider } from '@/lib/fees';
 import { usePayPalSdk } from './usePayPalSdk';
+import { creatorLabel } from '@/lib/display';
 
 type Props = { songId: string; creatorName: string; stripe: boolean; paypalClientId: string | null };
 
@@ -13,7 +14,9 @@ export default function TipPanel({ songId, creatorName, stripe, paypalClientId }
   amountRef.current = amount;
   const ppBox = useRef<HTMLDivElement>(null);
   const { sdk, failed } = usePayPalSdk(paypalClientId, 'capture');
-  const name = creatorName.replace(/^예시:\s*/, '');
+  const { name } = creatorLabel(creatorName);
+  const demoAny = !stripe || !paypalClientId;
+  const short = (c: number) => usd(c).replace('.00', '');
 
   // Real PayPal buttons (when configured). Amount is read at click time.
   useEffect(() => {
@@ -54,38 +57,44 @@ export default function TipPanel({ songId, creatorName, stripe, paypalClientId }
   async function demo(provider: Provider) {
     const r = await fetch('/api/pay/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'tip', provider, songId, amountCents: amount }) });
     const j = await r.json();
-    setMsg(r.ok ? { ok: true, text: `데모 결제: ${name}님께 ${usd(amount)} 후원 (크리에이터 수령 ${usd(j.creatorCents)})` } : { ok: false, text: j.error });
+    setMsg(r.ok ? { ok: true, text: `${name}님께 ${short(amount)} 후원했습니다 (데모). 크리에이터 수령 ${usd(j.creatorCents)}` } : { ok: false, text: j.error });
   }
 
   const card = tipSplit(amount, 'stripe');
   const pp = tipSplit(amount, 'paypal');
 
   return (
-    <aside className="panel" aria-label="후원">
-      <h3>{name}님 후원하기</h3>
+    <aside className="panel tip-panel" aria-label="후원">
+      <div className="panel-head">
+        <h3>{name}님 후원하기</h3>
+        {demoAny && <span className="pill muted" title="결제 키가 없는 수단은 실제 결제 없이 정산 화면에만 반영됩니다">데모 결제</span>}
+      </div>
       <div className="row" role="group" aria-label="후원 금액">
         {TIP_PRESETS_CENTS.map(c => (
-          <button key={c} aria-pressed={amount === c} onClick={() => setAmount(c)}>{usd(c).replace('.00', '')}</button>
+          <button key={c} aria-pressed={amount === c} onClick={() => setAmount(c)}>{short(c)}</button>
         ))}
       </div>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th>결제 수단</th><th>수수료</th><th>크리에이터</th></tr></thead>
-          <tbody>
-            <tr><td>카드</td><td className="num">{usd(card.processingCents + card.platformCents)}</td><td className="num">{usd(card.creatorCents)}</td></tr>
-            <tr><td>PayPal</td><td className="num">{usd(pp.processingCents + pp.platformCents)}</td><td className="num">{usd(pp.creatorCents)}</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p className="note">수수료 = 플랫폼 15% + 결제사 수수료 (카드 2.9%+$0.30, PayPal 3.49%+$0.49)</p>
-      <button className="gold" onClick={payStripe} disabled={busy}>카드로 {usd(amount).replace('.00', '')} 후원{!stripe && ' (데모)'}</button>
+      <p className="receive">크리에이터에게 <b>{usd(card.creatorCents)}</b> 전달 <span className="note">(카드 기준)</span></p>
+      <button className="gold" onClick={payStripe} disabled={busy}>카드로 {short(amount)} 후원</button>
       {paypalClientId && !failed ? (
         <div ref={ppBox} style={{ minHeight: 44 }} />
       ) : (
-        <button onClick={() => { setMsg(null); demo('paypal') }}>PayPal로 {usd(amount).replace('.00', '')} 후원 (데모)</button>
+        <button onClick={() => { setMsg(null); demo('paypal') }}>PayPal로 {short(amount)} 후원</button>
       )}
-      {(!stripe || !paypalClientId) && <p className="note">결제 키가 없는 수단은 데모 결제로 처리되어 정산 화면에만 반영됩니다.</p>}
       {msg && <p className={msg.ok ? 'ok' : 'err'} role="status">{msg.text}</p>}
+      <details className="fees">
+        <summary>수수료 자세히</summary>
+        <div className="table-wrap" style={{ marginTop: 8 }}>
+          <table>
+            <thead><tr><th>결제 수단</th><th>수수료</th><th>크리에이터</th></tr></thead>
+            <tbody>
+              <tr><td>카드</td><td className="num">{usd(card.processingCents + card.platformCents)}</td><td className="num">{usd(card.creatorCents)}</td></tr>
+              <tr><td>PayPal</td><td className="num">{usd(pp.processingCents + pp.platformCents)}</td><td className="num">{usd(pp.creatorCents)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="note" style={{ marginTop: 6 }}>플랫폼 15% + 결제사 수수료 (카드 2.9% + $0.30, PayPal 3.49% + $0.49)</p>
+      </details>
     </aside>
   );
 }

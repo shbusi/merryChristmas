@@ -9,7 +9,7 @@ export default function StudioPage() {
       </div>
       <div className="two">
         <UploadForm />
-        <div className="panel">
+        <div className="panel studio-help">
           <h3>가사 형식 (LRC)</h3>
           <p className="note">한 줄씩 시작 시간을 적습니다. 음절별 시간까지 적으면 노래방처럼 한 글자씩 채워집니다 (Enhanced LRC).</p>
           <pre className="code">{`[00:04.00]주 은혜 놀라워

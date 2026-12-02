@@ -24,7 +24,7 @@ async function syncClock(): Promise<number> {
 export default function LivePanel({ engine, song }: Props) {
   return (
     <details className="panel live-panel">
-      <summary><b>방송 연결</b> <span className="note">OBS 자막 · 프로젝터 화면 · YouTube/Facebook/Twitch 직접 송출</span></summary>
+      <summary><b>방송 · 예배 화면에 연결</b> <span className="note">OBS 자막 · 프로젝터와 TV · YouTube, Facebook, Twitch 송출</span></summary>
       <div className="stack" style={{ marginTop: 12, gap: 20 }}>
         <ObsSection engine={engine} songId={song.id} />
         <StreamSection engine={engine} song={song} />
@@ -248,8 +248,10 @@ function StreamSection({ engine, song }: Props) {
       </div>
       <label className="check"><input type="checkbox" checked={mic} onChange={e => setMic(e.target.checked)} disabled={state !== 'idle'} /> 마이크 소리 포함 (노래하는 목소리)</label>
       {mic && (
-        <label>마이크 지연 보정 <span className="num">{micLatency} ms</span> (목소리가 반주보다 늦게 들리면 올리세요)
+        <label>
+          <span>마이크 지연 보정 · <span className="num">{micLatency}ms</span></span>
           <input type="range" min={0} max={200} step={5} value={micLatency} onChange={e => setMicLatency(Number(e.target.value))} disabled={state !== 'idle'} />
+          <span className="note">방송에서 목소리가 반주보다 늦게 들리면 올리세요</span>
         </label>
       )}
       <div className="row">

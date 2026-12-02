@@ -122,9 +122,11 @@ export default function Player({ song }: Props) {
     try { localStorage.setItem(OFFSET_KEY, String(v)) } catch { /* private mode */ }
   }
 
-  useEffect(() => { paint(0, true) }); // initial classes after first render
+  // Re-apply classes after React renders (e.g. key change) at the current position, not 0.
+  useEffect(() => { paint(engine.current?.position() ?? 0, true) });
 
   return (
+    <>
     <div className="stage">
       {!ready && loading > 0 && <div className="loadbar" aria-label="음원 불러오는 중"><i style={{ width: `${Math.round(loading * 100)}%` }} /></div>}
       <div className="countin" ref={countRef} aria-hidden="true" />
@@ -147,24 +149,25 @@ export default function Player({ song }: Props) {
         <span className="num">{fmt(duration)}</span>
       </div>
       <div className="controls">
-        <button className="primary" onClick={togglePlay}>{playing ? '❚❚ 일시정지' : loading > 0 && !ready ? '불러오는 중…' : '▶ 재생'}</button>
+        <button className="primary play-btn" onClick={togglePlay} aria-label={playing ? '일시정지' : '재생'}>{playing ? '❚❚ 일시정지' : loading > 0 && !ready ? `불러오는 중 ${Math.round(loading * 100)}%` : '▶ 재생'}</button>
         <div className="ctl">키
           <button onClick={() => changeKey(key - 1)} disabled={keyBusy || key <= minKey} aria-label="키 내리기">♭</button>
           <b className="num">{key > 0 ? `+${key}` : key}</b>
           <button onClick={() => changeKey(key + 1)} disabled={keyBusy || key >= maxKey} aria-label="키 올리기">♯</button>
         </div>
         {song.hasGuide && (
-          <button aria-pressed={guide} onClick={() => { const v = !guide; setGuide(v); engine.current?.setGuide(v) }}>가이드 멜로디</button>
+          <button className="switch" aria-pressed={guide} onClick={() => { const v = !guide; setGuide(v); engine.current?.setGuide(v) }}><span className="dot" aria-hidden="true" />가이드 멜로디 {guide ? '켜짐' : '꺼짐'}</button>
         )}
       </div>
       <details>
-        <summary className="note">싱크 맞추기 (블루투스 이어폰을 쓰면 가사가 빨라 보일 수 있습니다)</summary>
-        <label style={{ marginTop: 8 }}>가사 늦추기 <span className="num">{offset} ms</span>
+        <summary className="note">가사가 소리보다 빠르거나 느린가요? 싱크 맞추기</summary>
+        <label style={{ marginTop: 8 }}><span>가사 늦추기 · <span className="num">{offset}ms</span> (블루투스 이어폰은 보통 +150~250ms)</span>
           <input type="range" min={-300} max={400} step={10} value={offset} onChange={e => changeOffset(Number(e.currentTarget.value))} />
         </label>
       </details>
       {error && <p className="err" role="alert">{error}</p>}
-      <LivePanel engine={eng} song={{ id: song.id, title: song.title, creatorName: song.creatorName, lyrics: song.lyrics }} />
     </div>
+    <LivePanel engine={eng} song={{ id: song.id, title: song.title, creatorName: song.creatorName, lyrics: song.lyrics }} />
+    </>
   );
 }

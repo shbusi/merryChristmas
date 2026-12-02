@@ -35,21 +35,21 @@ export default function SubscribeButtons({ plan, stripe, paypalClientId, paypalP
   async function card() {
     setMsg(null);
     try {
-      if (!stripe) { await post('/api/pay/demo', { kind: 'subscription', provider: 'stripe', plan }); setMsg({ ok: true, text: '데모 구독 결제가 기록되었습니다 (정산 화면의 로열티 풀에 반영).' }); return }
+      if (!stripe) { await post('/api/pay/demo', { kind: 'subscription', provider: 'stripe', plan }); setMsg({ ok: true, text: '구독했습니다 (데모 결제). 정산 화면의 로열티 풀에 반영됩니다.' }); return }
       const j = await post('/api/pay/stripe/subscribe', { plan });
       window.location.href = j.url;
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : '결제를 시작하지 못했습니다.' }) }
   }
   async function demoPaypal() {
     setMsg(null);
-    try { await post('/api/pay/demo', { kind: 'subscription', provider: 'paypal', plan }); setMsg({ ok: true, text: '데모 PayPal 구독 결제가 기록되었습니다.' }) }
+    try { await post('/api/pay/demo', { kind: 'subscription', provider: 'paypal', plan }); setMsg({ ok: true, text: 'PayPal로 구독했습니다 (데모 결제).' }) }
     catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : '실패했습니다.' }) }
   }
 
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <button className="primary" onClick={card}>카드로 구독{!stripe && ' (데모)'}</button>
-      {paypalClientId && !failed ? <div ref={box} style={{ minHeight: 44 }} /> : <button onClick={demoPaypal}>PayPal로 구독 (데모)</button>}
+      <button className="primary" onClick={card}>카드로 구독</button>
+      {paypalClientId && !failed ? <div ref={box} style={{ minHeight: 44 }} /> : <button onClick={demoPaypal}>PayPal로 구독</button>}
       {msg && <p className={msg.ok ? 'ok' : 'err'} role="status">{msg.text}</p>}
     </div>
   );

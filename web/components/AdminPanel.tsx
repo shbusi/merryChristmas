@@ -18,15 +18,15 @@ export default function AdminPanel({ month, live }: { month: string; live: { str
     const j = await r.json();
     if (!r.ok) { setOut(j.error); return }
     if (j.results) setResults(j.results);
-    if (j.poolCents !== undefined) setOut(`${j.month} 마감: 풀 ${usd(j.poolCents)}을 ${j.creators}명에게 배분했습니다.`);
+    if (j.poolCents !== undefined) setOut(`${j.month} 마감 완료 · 로열티 풀 ${usd(j.poolCents)} → 크리에이터 ${j.creators}명`);
     router.refresh();
   }
 
   return (
     <div className="panel">
-      <h3>운영자 정산 실행</h3>
+      <h3>이번 달 정산</h3>
       <p className="note">결제 연동 상태: Stripe {live.stripe ? '연결됨' : '데모'} · PayPal {live.paypal ? '연결됨' : '데모'}</p>
-      <label htmlFor="adm">관리자 토큰 (ADMIN_TOKEN, 개발 환경에서는 비워도 됨)<input id="adm" type="password" value={token} onChange={e => setToken(e.target.value)} autoComplete="off" /></label>
+      <label htmlFor="adm">관리자 토큰 (개발 환경에서는 비워도 됨)<input id="adm" type="password" value={token} onChange={e => setToken(e.target.value)} autoComplete="off" /></label>
       <label htmlFor="mon">마감할 달<input id="mon" value={m} onChange={e => setM(e.target.value)} placeholder="YYYY-MM" /></label>
       <div className="row">
         <button onClick={() => call('/api/admin/close-month', { month: m })}>① 월 마감 (로열티 배분)</button>

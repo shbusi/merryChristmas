@@ -15,6 +15,10 @@ export async function POST(req: Request) {
   const pool = monthPool(listLedger(), month, config.creatorShare);
   const creatorOf = Object.fromEntries(listSongs({ includeAll: true }).map(s => [s.id, s.creatorId]));
   const shares = distributeRoyalties(pool, playsFor(month), creatorOf);
+  if (pool > 0 && Object.keys(shares).length === 0) {
+    // Nothing to split by: keep the month open rather than silently dropping the pool.
+    return fail(`${month}에는 30초 이상 재생된 곡이 없어 로열티를 나눌 수 없습니다. 재생 기록이 생긴 뒤 다시 마감하세요.`, 409);
+  }
   for (const [creatorId, amount] of Object.entries(shares)) {
     if (amount <= 0) continue;
     await addLedger({

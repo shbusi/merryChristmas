@@ -1,7 +1,7 @@
 /* Layout: sticky header with nav; each page is one working view. Tokens shared with the static prototype. */
 :root {
   --bg: #F3F6F3; --surface: #FFFFFF; --ink: #1A2721; --muted: #5A6A62;
-  --pine: #1E5A42; --pine-soft: #E1ECE6; --gold: #9A6A00; --gold-soft: #FBF1D9;
+  --pine: #1E5A42; --pine-soft: #E1ECE6; --gold: #8A5E00; --gold-soft: #FBF1D9;
   --line: #D8E1DB; --danger: #A33A2B; --ok: #2E7D4F; --on-pine: #FFFFFF;
   --display: "Gowun Batang", "Nanum Myeongjo", Georgia, serif;
   --body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
@@ -46,7 +46,9 @@ button[aria-pressed="true"] { background: var(--pine-soft); border-color: var(--
 button:disabled { opacity: .45; cursor: not-allowed }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
 input, select, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100% }
-input[type="range"] { padding: 0 }
+input[type="range"] { padding: 0; border: 0; background: transparent }
+input, select, textarea, progress { accent-color: var(--pine) }
+@media (pointer: coarse) { button, .btn { min-height: 44px } .ctl button { min-width: 44px } }
 textarea { font-family: var(--mono); font-size: .85rem; min-height: 180px }
 label { display: grid; gap: 4px; font-size: .85rem; font-weight: 500; color: var(--muted) }
 .check { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); font-weight: 400 }
@@ -70,16 +72,20 @@ pre.code { margin: 0; background: var(--bg); border-radius: 8px; padding: 12px; 
 .song-card .m { font-size: .8rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
 
 /* player */
-.player { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 20px; align-items: start }
-@media (max-width: 860px) { .player { grid-template-columns: minmax(0, 1fr) } }
+.player { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); grid-template-areas: "stage tip" "live live"; gap: 20px; align-items: start }
+.player > .stage { grid-area: stage }
+.player > .tip-panel { grid-area: tip }
+.player > .live-panel { grid-area: live }
+@media (max-width: 860px) { .player { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "tip" "live" } }
 .stage { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; min-width: 0 }
-.lyrics { display: grid; gap: 10px; min-height: 260px; align-content: start; padding-block: 8px }
-.line { font-family: var(--display); font-size: clamp(1.25rem, 3.2vw, 1.9rem); line-height: 1.35; color: var(--muted); opacity: .55 }
+.lyrics { display: grid; gap: 10px; min-height: 200px; align-content: start; padding-block: 4px }
+.line { font-family: var(--display); font-size: clamp(1.25rem, 3.2vw, 1.9rem); line-height: 1.35; color: var(--muted); opacity: .75 }
 .line.next { opacity: .9 }
 .line.now { color: var(--ink); opacity: 1 }
 .syl.done { color: var(--pine) }
 .syl.on { color: var(--gold); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px }
-.countin { font-family: var(--display); font-size: 1.1rem; color: var(--gold); min-height: 1.6em }
+.countin { font-family: var(--display); font-size: 1.1rem; color: var(--gold) }
+.countin:empty { display: none }
 .seek { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .8rem; color: var(--muted) }
 .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
 .ctl { display: flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--muted) }
@@ -132,3 +138,34 @@ body:has(.live-screen) { background: #0B1712 }
 .live-status button { font-size: 12px; padding: 4px 10px; background: rgba(0,0,0,.4); color: #fff; border-color: rgba(255,255,255,.3) }
 .live-overlay .live-status { opacity: 0 }
 .live-overlay:hover .live-status, .live-status.alert { opacity: 1 }
+
+/* polish pass */
+.page-head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between }
+.page-head .stack { gap: 6px }
+.play-btn { font-size: 1.05rem; padding: 10px 20px }
+.switch { display: inline-flex; align-items: center; gap: 8px }
+.switch .dot { width: 30px; height: 18px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s }
+.switch .dot::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: transform .15s }
+.switch[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 500 }
+.switch[aria-pressed="true"] .dot { background: var(--pine) }
+.switch[aria-pressed="true"] .dot::after { transform: translateX(12px) }
+.song-card { align-content: start }
+.song-card .go { margin-top: 6px; font-weight: 700; color: var(--pine); font-size: .9rem }
+.panel-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between }
+.receive { font-size: .95rem }
+.receive b { font-size: 1.3rem; color: var(--pine); font-variant-numeric: tabular-nums }
+details > summary { cursor: pointer }
+details.fees summary { font-size: .82rem; color: var(--muted) }
+.plan-reco { border-color: var(--pine); box-shadow: 0 0 0 1px var(--pine) inset }
+.steps-form fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0 }
+.steps-form legend { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 1.05rem; font-weight: 700; color: var(--ink); margin-bottom: 4px; padding: 0 }
+.steps-form legend .n { width: 24px; height: 24px; border-radius: 50%; background: var(--pine-soft); color: var(--pine); display: inline-grid; place-items: center; font: 700 .8rem var(--body) }
+.steps-form hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100% }
+.file { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: var(--bg); color: var(--ink); font-weight: 400 }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.file .name { font-size: .88rem; color: var(--muted); min-width: 0; overflow-wrap: anywhere }
+.file:focus-within { outline: 2px solid var(--gold); outline-offset: 2px }
+.empty { border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; color: var(--muted); font-size: .9rem }
+.admin-link { font-size: .82rem; color: var(--muted) }
+.live-panel > .stack { max-width: 760px }
+@media (min-width: 761px) { .studio-help { position: sticky; top: 76px } }
