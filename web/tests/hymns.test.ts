@@ -53,3 +53,16 @@ test('Korean subtitles match the sung lines one for one', () => {
     assert.equal(body.trim().split('\n').filter(l => l.trim()).length, want, `${h.id} subtitle lines`);
   }
 });
+
+test('soul versions have a subtitle file that matches the hymn line for line', () => {
+  const src = fs.readFileSync(path.join(process.cwd(), 'scripts', 'render_soul.py'), 'utf8');
+  const ids: string[] = JSON.parse(/^SOUL = (\[.*\])$/m.exec(src)![1]);
+  assert.ok(ids.length >= 3);
+  const body = (id: string) => fs.readFileSync(path.join(process.cwd(), 'content', 'tracks', id, 'ko.translation.txt'), 'utf8').split(/^---$/m)[1];
+  for (const id of ids) {
+    const h = hymns.find(x => x.id === id);
+    assert.ok(h, id);
+    assert.equal((h as unknown as { meter: string }).meter, '4/4', `${id}: soul arrangement is 4/4 only`);
+    assert.equal(body(`${id}-soul`), body(id), id);
+  }
+});

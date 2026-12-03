@@ -107,6 +107,10 @@ npm run media:demo                                             # 음원 13개 �
 
 음원 렌더는 곡당 1~2분, 약 130MB입니다(63곡 전체는 1시간 반, 8GB 안팎). `python3 scripts/render_hymns.py <id>` 와 `node --experimental-strip-types scripts/make_keys.ts <id>` 로 곡을 골라 만들 수 있습니다.
 
+### 소울 편곡 (시험 3곡)
+
+같은 멜로디와 가사에 반주만 바꾼 버전입니다: 일렉트릭 피아노, 베이스, 드럼, 약한 오르간 패드. `scripts/render_soul.py`가 `content/hymns/<id>.json`의 4성부에서 반 마디마다 코드를 읽어 내고, 멜로디와 부딪히지 않는 곳에 7음·9음을 더한 뒤 스윙 16비트로 연주합니다. 템포는 원곡보다 12% 느립니다. 카탈로그에는 `<id>-soul`(제목 뒤에 "(소울)")이라는 별도 곡으로 올라가므로 검색창에 "소울"을 치면 나옵니다. 지금은 `SOUL` 목록의 3곡(죄짐 맡은 우리 구주, 내 평생에 가는 길, 예수 사랑하심은)이고 4/4 곡만 됩니다. 파트 연습(알토·테너·베이스)은 예배용 버전에만 있습니다.
+
 미국 밖에서 아직 보호되는 곡(예: The Old Rugged Cross, Be Still My Soul의 Finlandia)은 원본에 있어도 뺐습니다.
 
 ## 무료 사역 · 후원으로 운영
