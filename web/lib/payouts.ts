@@ -2,16 +2,16 @@
 
 export type LedgerEntry = {
   id: string;
-  type: 'tip' | 'subscription' | 'royalty' | 'payout';
+  type: 'tip' | 'subscription' | 'gift' | 'royalty' | 'payout';   // gift = one-time support to Gido Room itself
   provider: 'stripe' | 'paypal' | 'demo';
   externalId: string;          // provider id; unique per (provider, externalId) for idempotent webhooks
-  amountCents: number;         // gross for tip/subscription, creator amount for royalty/payout
+  amountCents: number;         // gross for tip/subscription/gift, creator amount for royalty/payout
   processingCents: number;
   platformCents: number;
   creatorCents: number;        // creator's share (tip / royalty), payout amount for payout
   creatorId?: string;
   songId?: string;
-  month?: string;              // YYYY-MM, for subscription & royalty
+  month?: string;              // YYYY-MM, for subscription, gift & royalty
   settled: boolean;            // true = money already reached the creator (e.g. Stripe Connect destination charge)
   status: 'pending' | 'completed' | 'failed';
   createdAt: string;
@@ -56,10 +56,10 @@ export function creatorBalances(ledger: LedgerEntry[]): Record<string, number> {
   return bal;
 }
 
-/** Net subscription revenue for a month → creator pool. */
+/** Net support for a month (monthly support + one-time gifts to Gido Room) → creator pool. */
 export function monthPool(ledger: LedgerEntry[], month: string, creatorShare: number): number {
   const net = ledger
-    .filter(e => e.type === 'subscription' && e.month === month && e.status === 'completed')
+    .filter(e => (e.type === 'subscription' || e.type === 'gift') && e.month === month && e.status === 'completed')
     .reduce((a, e) => a + e.amountCents - e.processingCents, 0);
   return Math.floor(net * creatorShare);
 }

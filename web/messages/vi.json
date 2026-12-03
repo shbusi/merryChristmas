@@ -195,7 +195,7 @@
   "addTrack.original": "Lời gốc (số âm tiết trong ngoặc)",
   "addTrack.syllableNote": "Nếu bạn đăng lời để hát dưới dạng các dòng văn bản, lời sẽ được đặt đúng theo nhịp âm tiết của bản gốc, vì vậy mỗi dòng cần có cùng số âm tiết. Trong tiếng Hàn mỗi chữ là một âm tiết; với ngôn ngữ khác, hãy tách âm tiết bằng dấu cách và dấu gạch nối (-).",
   "creators.title": "Thanh toán cho người sáng tạo",
-  "creators.lede": "{pct}% tiền ủng hộ hằng tháng được chia theo số lượt phát trong tháng, còn tiền ủng hộ gửi trực tiếp cho một bài hát sẽ được chuyển nguyên vẹn sau khi trừ phí. Khi số tiền bạn được nhận đạt {min} trở lên, chúng tôi sẽ chuyển hằng tháng qua PayPal hoặc tài khoản ngân hàng (Stripe).",
+  "creators.lede": "{pct}% tiền ủng hộ dành cho Gido Room được chia theo số lượt phát trong tháng, còn tiền ủng hộ gửi trực tiếp cho một bài hát sẽ được chuyển nguyên vẹn sau khi trừ phí. Khi số tiền bạn được nhận đạt {min} trở lên, chúng tôi sẽ chuyển hằng tháng qua PayPal hoặc tài khoản ngân hàng (Stripe).",
   "creators.empty": "Tháng này chưa có khoản nào để thanh toán. Khi có người hát một bài từ 30 giây trở lên, lượt phát sẽ được cộng vào đây; khi có tiền ủng hộ, số tiền sẽ được cộng vào đây.",
   "creators.kpi.pool": "Quỹ bản quyền {month} (đến hiện tại)",
   "creators.kpi.plays": "Lượt phát {month}",
@@ -212,7 +212,7 @@
   "creators.none": "Chưa có người sáng tạo nào.",
   "creators.needMethod": "Cần đăng ký",
   "creators.how.title": "Cách thanh toán diễn ra",
-  "creators.how.1": "Ngày 1 mỗi tháng, {pct}% tiền ủng hộ hằng tháng của tháng trước được chia theo số lượt phát.",
+  "creators.how.1": "Ngày 1 mỗi tháng, {pct}% tiền ủng hộ của tháng trước (hằng tháng và một lần) được chia theo số lượt phát.",
   "creators.how.2": "Tiền ủng hộ được cộng ngay vào số dư của bạn. Nếu đã kết nối tài khoản ngân hàng (Stripe), tiền sẽ được chuyển thẳng vào tài khoản.",
   "creators.how.3": "Số dư từ {min} trở lên được chuyển đến nơi bạn đã đăng ký; nếu thấp hơn sẽ được chuyển sang tháng sau.",
   "creators.how.4": "Người cư trú tại Mỹ sẽ nhận mẫu thuế 1099 vào cuối năm.",
@@ -675,5 +675,11 @@
   "support.cancel": "Bạn có thể ngừng ủng hộ hằng tháng bất cứ lúc nào.",
   "support.tax": "Gido Room không phải là tổ chức phi lợi nhuận nên tiền ủng hộ không được khấu trừ thuế.",
   "set.needChurch": "Bạn cần tham gia một hội thánh để dùng trình tự thờ phượng.",
-  "err.church.join": "Trước tiên hãy tham gia một hội thánh."
+  "err.church.join": "Trước tiên hãy tham gia một hội thánh.",
+  "gift.title": "Ủng hộ một lần",
+  "gift.who": "Ủng hộ số tiền bất kỳ, chỉ một lần. Không cần đăng nhập.",
+  "gift.custom": "Số tiền khác",
+  "gift.range": "Hãy nhập số tiền từ {min} đến {max}.",
+  "gift.done": "Bạn đã ủng hộ {amount}. Xin cảm ơn.",
+  "support.monthly": "Ủng hộ hằng tháng"
 }

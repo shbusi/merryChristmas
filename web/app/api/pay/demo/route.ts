@@ -5,7 +5,7 @@ import { subscriptionOwner, userFromRequest } from '@/lib/auth';
 import { i18nForRequest } from '@/lib/i18n/server';
 import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { processingFee, TIP_MAX_CENTS, TIP_MIN_CENTS } from '@/lib/fees';
-import { recordSubscriptionPayment, recordTip } from '@/lib/payments/record';
+import { recordGift, recordSubscriptionPayment, recordTip } from '@/lib/payments/record';
 import { getSong, newId } from '@/lib/store';
 import { body, cents, fail, json } from '@/lib/http';
 
@@ -25,6 +25,12 @@ export async function POST(req: Request) {
     if (amount === null || amount < TIP_MIN_CENTS || amount > TIP_MAX_CENTS) return fail(t('err.tipAmount'));
     const { entry } = await recordTip({ provider, externalId, songId: song.id, amountCents: amount, settled: false });
     return json({ ok: true, demo: true, creatorCents: entry.creatorCents });
+  }
+  if (b.kind === 'gift') {
+    const amount = cents(b.amountCents);
+    if (amount === null || amount < TIP_MIN_CENTS || amount > TIP_MAX_CENTS) return fail(t('err.tipAmount'));
+    await recordGift({ provider, externalId, amountCents: amount });
+    return json({ ok: true, demo: true });
   }
   if (b.kind === 'subscription') {
     if (b.plan !== 'personal' && b.plan !== 'church') return fail(t('err.pickPlan'));

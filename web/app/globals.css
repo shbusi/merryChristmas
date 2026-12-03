@@ -612,3 +612,14 @@ body:has(.live-screen) { background: radial-gradient(120% 80% at 50% -10%, #2E25
 .song-filter { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center }
 .song-filter input { flex: 1 1 260px; max-width: 420px }
 .songs [hidden] { display: none }
+
+/* support page: one-time gift of any amount */
+.gift-panel { gap: 14px }
+.gift-panel .row { flex-wrap: wrap; align-items: flex-end; gap: 8px }
+.gift-custom { display: grid; gap: 4px; font-size: 12px; color: var(--muted); margin-left: auto }
+.gift-input { display: flex; align-items: center; gap: 6px; color: var(--text) }
+.gift-input input { width: 96px; font-variant-numeric: tabular-nums }
+.gift-pay { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; align-items: start }
+.support-h { margin: 28px 0 12px; font-size: 20px }
+@media (max-width: 520px) { .gift-custom { margin-left: 0; width: 100% } .gift-input input { width: 100% } }
+.gift-pay button { justify-content: center; text-align: center }

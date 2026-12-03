@@ -195,7 +195,7 @@
   "addTrack.original": "원곡 가사 (괄호 안은 음절 수)",
   "addTrack.syllableNote": "부를 가사를 줄글로 올리면 원곡의 음절 타이밍에 그대로 맞춥니다. 그래서 줄마다 음절 수가 같아야 합니다. 한국어는 글자 하나가 한 음절이고, 다른 언어는 띄어쓰기와 하이픈(-)으로 음절을 나눕니다.",
   "creators.title": "크리에이터 정산",
-  "creators.lede": "정기 후원금의 {pct}%는 그달 재생 수대로 나누고, 곡에 직접 들어온 후원금은 수수료를 뺀 금액을 그대로 드립니다. 받을 돈이 {min} 이상 쌓이면 매달 PayPal이나 은행 계좌(Stripe)로 보내 드립니다.",
+  "creators.lede": "기도방 후원금의 {pct}%는 그달 재생 수대로 나누고, 곡에 직접 들어온 후원금은 수수료를 뺀 금액을 그대로 드립니다. 받을 돈이 {min} 이상 쌓이면 매달 PayPal이나 은행 계좌(Stripe)로 보내 드립니다.",
   "creators.empty": "이번 달 정산 내역이 아직 없습니다. 누군가 곡을 30초 이상 부르면 재생 수가, 후원이 들어오면 금액이 여기에 쌓입니다.",
   "creators.kpi.pool": "{month} 로열티 풀 (현재까지)",
   "creators.kpi.plays": "{month} 재생 수",
@@ -212,7 +212,7 @@
   "creators.none": "아직 크리에이터가 없습니다.",
   "creators.needMethod": "등록 필요",
   "creators.how.title": "정산은 이렇게 진행됩니다",
-  "creators.how.1": "매달 1일, 지난달 정기 후원금의 {pct}%를 재생 수대로 나눕니다.",
+  "creators.how.1": "매달 1일, 지난달 후원금(정기 후원과 한 번 후원)의 {pct}%를 재생 수대로 나눕니다.",
   "creators.how.2": "후원금은 들어오는 즉시 내 잔액에 쌓입니다. 은행 계좌(Stripe)를 연결했다면 바로 입금됩니다.",
   "creators.how.3": "잔액이 {min} 이상이면 등록한 곳으로 보내고, 미만이면 다음 달로 넘어갑니다.",
   "creators.how.4": "미국 거주자는 연말에 1099 세금 서류가 발행됩니다.",
@@ -675,5 +675,11 @@
   "support.cancel": "정기 후원은 언제든 그만둘 수 있습니다.",
   "support.tax": "기도방은 비영리 법인이 아니어서 후원금은 세금 공제 대상이 아닙니다.",
   "set.needChurch": "예배 순서는 교회에 들어간 뒤 쓸 수 있습니다.",
-  "err.church.join": "교회에 먼저 들어가야 합니다."
+  "err.church.join": "교회에 먼저 들어가야 합니다.",
+  "gift.title": "한 번 후원",
+  "gift.who": "원하는 금액을 한 번만 후원합니다. 로그인하지 않아도 됩니다.",
+  "gift.custom": "직접 입력",
+  "gift.range": "{min}부터 {max}까지 후원할 수 있습니다.",
+  "gift.done": "{amount} 후원했습니다. 감사합니다.",
+  "support.monthly": "매달 후원"
 }

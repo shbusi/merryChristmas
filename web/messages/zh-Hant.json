@@ -195,7 +195,7 @@
   "addTrack.original": "原曲歌詞（括號內為音節數）",
   "addTrack.syllableNote": "以一般文字上傳演唱歌詞時，會直接套用原曲的音節時間，所以每一行的音節數必須相同。韓文一個字就是一個音節；其他語言請用空格和連字號（-）分隔音節。",
   "creators.title": "創作者收益結算",
-  "creators.lede": "每月支持款的 {pct}% 依當月播放次數分配；直接給歌曲的支持款，扣除手續費後全數轉交。應收金額累積達 {min} 以上時，每月透過 PayPal 或銀行帳戶（Stripe）匯給您。",
+  "creators.lede": "給 Gido Room 的支持款的 {pct}% 依當月播放次數分配；直接給歌曲的支持款，扣除手續費後全數轉交。應收金額累積達 {min} 以上時，每月透過 PayPal 或銀行帳戶（Stripe）匯給您。",
   "creators.empty": "本月還沒有結算紀錄。有人唱一首歌超過 30 秒，播放次數就會累計在這裡；有支持款進來，金額也會累計在這裡。",
   "creators.kpi.pool": "{month} 版稅池（目前為止）",
   "creators.kpi.plays": "{month} 播放次數",
@@ -212,7 +212,7 @@
   "creators.none": "目前還沒有創作者。",
   "creators.needMethod": "需要設定",
   "creators.how.title": "結算流程",
-  "creators.how.1": "每月 1 日，將上個月每月支持款的 {pct}% 依播放次數分配。",
+  "creators.how.1": "每月 1 日，將上個月支持款（每月與單次）的 {pct}% 依播放次數分配。",
   "creators.how.2": "支持款一進來就會累計到您的餘額。若已連結銀行帳戶（Stripe），會直接入帳。",
   "creators.how.3": "餘額達 {min} 以上就匯到您登記的帳戶；未達則轉入下個月。",
   "creators.how.4": "美國居民會在年底收到 1099 稅務表格。",
@@ -675,5 +675,11 @@
   "support.cancel": "每月支持隨時都可以停止。",
   "support.tax": "Gido Room 不是非營利法人，因此支持款不能抵稅。",
   "set.needChurch": "加入教會後才能使用敬拜流程。",
-  "err.church.join": "請先加入教會。"
+  "err.church.join": "請先加入教會。",
+  "gift.title": "單次奉獻",
+  "gift.who": "自由決定金額，只奉獻一次。不需要登入。",
+  "gift.custom": "自訂金額",
+  "gift.range": "請輸入 {min} 到 {max} 之間的金額。",
+  "gift.done": "已奉獻 {amount}，謝謝您。",
+  "support.monthly": "每月奉獻"
 }

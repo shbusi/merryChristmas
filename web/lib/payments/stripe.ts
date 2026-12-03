@@ -35,6 +35,19 @@ export async function createTipCheckout(p: {
   });
 }
 
+/** One-time support of any amount to Gido Room itself. */
+export async function createGiftCheckout(amountCents: number) {
+  return stripe().checkout.sessions.create({
+    mode: 'payment',
+    submit_type: 'donate',
+    line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: amountCents, product_data: { name: 'Gido Room support' } } }],
+    payment_intent_data: { metadata: { kind: 'gift' } },
+    metadata: { kind: 'gift' },
+    success_url: `${config.appUrl}/support?sub=success`,
+    cancel_url: `${config.appUrl}/support?sub=cancel`,
+  });
+}
+
 export async function createSubscriptionCheckout(plan: 'personal' | 'church', owner: { ownerType: string; ownerId: string }, email: string) {
   const price = plan === 'personal' ? config.stripe.pricePersonal : config.stripe.priceChurch;
   if (!price) throw new Error(`STRIPE_PRICE_${plan.toUpperCase()} is not set`);

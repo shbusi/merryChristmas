@@ -195,7 +195,7 @@
   "addTrack.original": "Lirik asli (jumlah suku kata dalam kurung)",
   "addTrack.syllableNote": "Lirik untuk dinyanyikan yang diunggah sebagai baris teks biasa akan dipasang mengikuti ketukan suku kata lagu asli, jadi setiap baris harus memiliki jumlah suku kata yang sama. Dalam bahasa Korea satu huruf adalah satu suku kata; dalam bahasa lain, pisahkan suku kata dengan spasi dan tanda hubung (-).",
   "creators.title": "Pembayaran kreator",
-  "creators.lede": "{pct}% dari dukungan bulanan dibagi sesuai jumlah putar bulan itu, dan dukungan yang diberikan langsung untuk sebuah lagu diteruskan seutuhnya setelah dipotong biaya. Jika jumlah yang akan Anda terima mencapai {min} atau lebih, kami mengirimkannya setiap bulan melalui PayPal atau rekening bank (Stripe).",
+  "creators.lede": "{pct}% dari dukungan untuk Gido Room dibagi sesuai jumlah putar bulan itu, dan dukungan yang diberikan langsung untuk sebuah lagu diteruskan seutuhnya setelah dipotong biaya. Jika jumlah yang akan Anda terima mencapai {min} atau lebih, kami mengirimkannya setiap bulan melalui PayPal atau rekening bank (Stripe).",
   "creators.empty": "Belum ada pembayaran untuk bulan ini. Jumlah putar bertambah di sini saat seseorang menyanyikan lagu selama 30 detik atau lebih, dan nominal bertambah saat ada dukungan masuk.",
   "creators.kpi.pool": "Kumpulan royalti {month} (sejauh ini)",
   "creators.kpi.plays": "Jumlah putar {month}",
@@ -212,7 +212,7 @@
   "creators.none": "Belum ada kreator.",
   "creators.needMethod": "Perlu didaftarkan",
   "creators.how.title": "Begini cara pembayaran berjalan",
-  "creators.how.1": "Setiap tanggal 1, {pct}% dari dukungan bulanan bulan lalu dibagi sesuai jumlah putar.",
+  "creators.how.1": "Setiap tanggal 1, {pct}% dari dukungan bulan lalu (bulanan dan sekali) dibagi sesuai jumlah putar.",
   "creators.how.2": "Dukungan langsung masuk ke saldo Anda. Jika rekening bank (Stripe) sudah terhubung, dana langsung ditransfer.",
   "creators.how.3": "Saldo {min} atau lebih dikirim ke tujuan yang Anda daftarkan; jika kurang, dibawa ke bulan berikutnya.",
   "creators.how.4": "Penduduk AS akan menerima formulir pajak 1099 di akhir tahun.",
@@ -675,5 +675,11 @@
   "support.cancel": "Dukungan bulanan dapat dihentikan kapan saja.",
   "support.tax": "Gido Room bukan badan nirlaba, sehingga dukungan tidak dapat menjadi pengurang pajak.",
   "set.needChurch": "Susunan ibadah dapat digunakan setelah Anda bergabung dengan gereja.",
-  "err.church.join": "Bergabunglah dengan gereja terlebih dahulu."
+  "err.church.join": "Bergabunglah dengan gereja terlebih dahulu.",
+  "gift.title": "Beri sekali",
+  "gift.who": "Beri berapa pun, satu kali saja. Tidak perlu masuk.",
+  "gift.custom": "Jumlah lain",
+  "gift.range": "Masukkan jumlah dari {min} sampai {max}.",
+  "gift.done": "Anda memberi {amount}. Terima kasih.",
+  "support.monthly": "Beri setiap bulan"
 }

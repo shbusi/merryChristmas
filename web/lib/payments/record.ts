@@ -1,6 +1,6 @@
 // Turn confirmed payments into ledger entries. Called only from webhooks / server-side
 // capture, never with amounts supplied by the browser.
-import { tipSplit, type Provider } from '../fees';
+import { processingFee, tipSplit, type Provider } from '../fees';
 import { addLedger, getSong, monthOf, upsertSubscription } from '../store';
 
 export async function recordTip(p: {
@@ -29,5 +29,14 @@ export async function recordSubscriptionPayment(p: {
     type: 'subscription', provider: p.provider, externalId: p.externalId,
     amountCents: p.amountCents, processingCents: p.processingCents, platformCents: 0, creatorCents: 0,
     month: monthOf(), settled: false, status: 'completed',
+  });
+}
+
+/** One-time support given to Gido Room itself. Counts toward that month's creator pool like monthly support. */
+export async function recordGift(p: { provider: Provider; externalId: string; amountCents: number; actualProcessingCents?: number }) {
+  return addLedger({
+    type: 'gift', provider: p.provider, externalId: p.externalId,
+    amountCents: p.amountCents, processingCents: p.actualProcessingCents ?? processingFee(p.amountCents, p.provider),
+    platformCents: 0, creatorCents: 0, month: monthOf(), settled: false, status: 'completed',
   });
 }

@@ -195,7 +195,7 @@
   "addTrack.original": "Letra original (sílabas entre parênteses)",
   "addTrack.syllableNote": "Letras cantáveis enviadas como linhas simples são encaixadas no tempo das sílabas originais, então cada linha precisa ter o mesmo número de sílabas. Em coreano, cada caractere é uma sílaba; em outros idiomas, separe as sílabas com espaços e hifens (-).",
   "creators.title": "Repasses aos criadores",
-  "creators.lede": "{pct}% do apoio mensal é dividido conforme as reproduções do mês, e as ofertas feitas diretamente a uma música são repassadas integralmente, descontadas as taxas. Quando você acumula {min} ou mais, enviamos todo mês por PayPal ou conta bancária (Stripe).",
+  "creators.lede": "{pct}% do apoio dado ao Gido Room é dividido conforme as reproduções do mês, e as ofertas feitas diretamente a uma música são repassadas integralmente, descontadas as taxas. Quando você acumula {min} ou mais, enviamos todo mês por PayPal ou conta bancária (Stripe).",
   "creators.empty": "Ainda não há nada a repassar neste mês. Quando alguém canta uma música por 30 segundos ou mais, as reproduções aparecem aqui; quando chega uma oferta, o valor aparece aqui.",
   "creators.kpi.pool": "Fundo de royalties de {month} (até agora)",
   "creators.kpi.plays": "Reproduções em {month}",
@@ -212,7 +212,7 @@
   "creators.none": "Ainda não há criadores.",
   "creators.needMethod": "Falta configurar",
   "creators.how.title": "Como funcionam os repasses",
-  "creators.how.1": "No dia 1º de cada mês, {pct}% do apoio mensal do mês anterior é dividido por reproduções.",
+  "creators.how.1": "No dia 1º de cada mês, {pct}% do apoio do mês anterior (mensal e de uma só vez) é dividido por reproduções.",
   "creators.how.2": "As ofertas entram no seu saldo na hora. Com uma conta bancária (Stripe) conectada, são depositadas diretamente.",
   "creators.how.3": "Saldos de {min} ou mais são enviados para sua forma de recebimento; valores menores passam para o mês seguinte.",
   "creators.how.4": "Residentes nos EUA recebem o formulário fiscal 1099 no fim do ano.",
@@ -675,5 +675,11 @@
   "support.cancel": "Você pode encerrar o apoio mensal quando quiser.",
   "support.tax": "O Gido Room não é uma organização sem fins lucrativos, por isso o apoio não é dedutível do imposto.",
   "set.needChurch": "Para usar a ordem do culto, primeiro entre em uma igreja.",
-  "err.church.join": "Primeiro, entre em uma igreja."
+  "err.church.join": "Primeiro, entre em uma igreja.",
+  "gift.title": "Ofertar uma vez",
+  "gift.who": "Oferte qualquer valor, uma única vez. Não precisa entrar na conta.",
+  "gift.custom": "Outro valor",
+  "gift.range": "Informe um valor entre {min} e {max}.",
+  "gift.done": "Você ofertou {amount}. Obrigado.",
+  "support.monthly": "Ofertar todo mês"
 }

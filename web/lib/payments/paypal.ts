@@ -48,6 +48,15 @@ export async function createTipOrder(p: { amountCents: number; songId: string; s
   });
 }
 
+/** One-time support of any amount to Gido Room itself. */
+export async function createGiftOrder(amountCents: number) {
+  return api<{ id: string }>('POST', '/v2/checkout/orders', {
+    intent: 'CAPTURE',
+    purchase_units: [{ amount: { currency_code: 'USD', value: dollars(amountCents) }, description: 'Gido Room support', custom_id: 'gift' }],
+    application_context: { shipping_preference: 'NO_SHIPPING', brand_name: 'Gido Room' },
+  });
+}
+
 type Capture = {
   id: string;
   status: string;

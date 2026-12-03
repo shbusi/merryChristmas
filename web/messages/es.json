@@ -195,7 +195,7 @@
   "addTrack.original": "Letra original (sílabas entre paréntesis)",
   "addTrack.syllableNote": "Si subes la letra para cantar como texto simple, se acomoda al ritmo de sílabas del original, así que cada línea debe tener el mismo número de sílabas. En coreano cada carácter es una sílaba; en otros idiomas separa las sílabas con espacios y guiones (-).",
   "creators.title": "Pagos a creadores",
-  "creators.lede": "El {pct}% del apoyo mensual se reparte según las reproducciones de ese mes, y las ofrendas dadas directamente a una canción se entregan íntegras, descontando las comisiones. Cuando acumulas {min} o más, te lo enviamos cada mes por PayPal o a tu cuenta bancaria (Stripe).",
+  "creators.lede": "El {pct}% del apoyo dado a Gido Room se reparte según las reproducciones de ese mes, y las ofrendas dadas directamente a una canción se entregan íntegras, descontando las comisiones. Cuando acumulas {min} o más, te lo enviamos cada mes por PayPal o a tu cuenta bancaria (Stripe).",
   "creators.empty": "Todavía no hay nada que liquidar este mes. Cuando alguien canta una canción durante 30 segundos o más se suman las reproducciones, y cuando llega una ofrenda se suma el monto aquí.",
   "creators.kpi.pool": "Fondo de regalías de {month} (hasta ahora)",
   "creators.kpi.plays": "Reproducciones de {month}",
@@ -212,7 +212,7 @@
   "creators.none": "Todavía no hay creadores.",
   "creators.needMethod": "Falta registrar",
   "creators.how.title": "Así funcionan los pagos",
-  "creators.how.1": "El día 1 de cada mes, el {pct}% del apoyo mensual del mes anterior se reparte según las reproducciones.",
+  "creators.how.1": "El día 1 de cada mes, el {pct}% del apoyo del mes anterior (mensual y de una sola vez) se reparte según las reproducciones.",
   "creators.how.2": "Las ofrendas se suman a tu saldo al instante. Si conectaste una cuenta bancaria (Stripe), se depositan directamente.",
   "creators.how.3": "Los saldos de {min} o más se envían a tu método de pago; si es menos, pasa al mes siguiente.",
   "creators.how.4": "Los residentes en EE. UU. reciben el formulario de impuestos 1099 a fin de año.",
@@ -675,5 +675,11 @@
   "support.cancel": "Puedes dejar el apoyo mensual cuando quieras.",
   "support.tax": "Gido Room no es una organización sin fines de lucro, por lo que el apoyo no es deducible de impuestos.",
   "set.needChurch": "Para usar el orden del culto, primero únete a una iglesia.",
-  "err.church.join": "Primero únete a una iglesia."
+  "err.church.join": "Primero únete a una iglesia.",
+  "gift.title": "Dar una vez",
+  "gift.who": "Da la cantidad que quieras, una sola vez. No hace falta iniciar sesión.",
+  "gift.custom": "Otra cantidad",
+  "gift.range": "Indica una cantidad entre {min} y {max}.",
+  "gift.done": "Has dado {amount}. Gracias.",
+  "support.monthly": "Dar cada mes"
 }

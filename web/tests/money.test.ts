@@ -51,3 +51,14 @@ test('month pool = net subscription revenue × share', () => {
   ];
   assert.equal(monthPool(ledger, '2026-12', 0.5), Math.floor((699 - 50 + 3900 - 143) * 0.5));
 });
+
+test('one-time gifts to Gido Room join the month pool; song tips do not', () => {
+  const e = (p: Partial<LedgerEntry>): LedgerEntry => ({ id: 'x', type: 'gift', provider: 'demo', externalId: 'x', amountCents: 0, processingCents: 0, platformCents: 0, creatorCents: 0, settled: false, status: 'completed', createdAt: '', ...p });
+  const ledger = [
+    e({ type: 'gift', month: '2026-12', amountCents: 1500, processingCents: 74 }),
+    e({ type: 'subscription', month: '2026-12', amountCents: 699, processingCents: 50 }),
+    e({ type: 'gift', month: '2026-12', amountCents: 9900, status: 'failed' }),
+    e({ type: 'tip', month: '2026-12', amountCents: 500 }),
+  ];
+  assert.equal(monthPool(ledger, '2026-12', 0.5), Math.floor((1500 - 74 + 699 - 50) * 0.5));
+});

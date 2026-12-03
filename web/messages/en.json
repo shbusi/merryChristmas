@@ -195,7 +195,7 @@
   "addTrack.original": "Original lyrics (syllables in brackets)",
   "addTrack.syllableNote": "Singable lyrics given as plain lines are laid onto the original syllable timing, so each line needs the same number of syllables. In Korean each character is one syllable; in other languages split syllables with spaces and hyphens (-).",
   "creators.title": "Creator payouts",
-  "creators.lede": "{pct}% of monthly support is shared by plays each month, and gifts made on a song are passed on minus fees. Once you're owed {min} or more, we send it monthly by PayPal or bank account (Stripe).",
+  "creators.lede": "{pct}% of support given to Gido Room is shared by plays each month, and gifts made on a song are passed on minus fees. Once you're owed {min} or more, we send it monthly by PayPal or bank account (Stripe).",
   "creators.empty": "Nothing to settle yet this month. Plays appear when someone sings a song for 30+ seconds; amounts appear when support comes in.",
   "creators.kpi.pool": "{month} royalty pool (so far)",
   "creators.kpi.plays": "{month} plays",
@@ -212,7 +212,7 @@
   "creators.none": "No creators yet.",
   "creators.needMethod": "Needs setup",
   "creators.how.title": "How payouts work",
-  "creators.how.1": "On the 1st of each month, {pct}% of last month's monthly support is split by plays.",
+  "creators.how.1": "On the 1st of each month, {pct}% of last month's support (monthly and one-time) is split by plays.",
   "creators.how.2": "Gifts are added to your balance right away. With a bank account (Stripe) connected, they're deposited directly.",
   "creators.how.3": "Balances of {min} or more are sent to your payout method; smaller ones roll over.",
   "creators.how.4": "US residents receive a 1099 tax form at year end.",
@@ -675,5 +675,11 @@
   "support.cancel": "You can stop monthly support at any time.",
   "support.tax": "Gido Room is not a registered nonprofit, so gifts are not tax-deductible.",
   "set.needChurch": "Join or create a church to use worship orders.",
-  "err.church.join": "Join or create a church first."
+  "err.church.join": "Join or create a church first.",
+  "gift.title": "Give once",
+  "gift.who": "Give any amount, one time. No sign-in needed.",
+  "gift.custom": "Other amount",
+  "gift.range": "Enter an amount from {min} to {max}.",
+  "gift.done": "You gave {amount}. Thank you.",
+  "support.monthly": "Give monthly"
 }

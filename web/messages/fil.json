@@ -195,7 +195,7 @@
   "addTrack.original": "Orihinal na lyrics (bilang ng pantig sa panaklong)",
   "addTrack.syllableNote": "Ang lyrics na naaawit na ibinigay bilang simpleng mga linya ay inilalapat sa timing ng mga pantig ng orihinal, kaya kailangang pareho ang bilang ng pantig ng bawat linya. Sa Korean, isang pantig ang bawat titik; sa ibang wika, paghiwalayin ang mga pantig gamit ang espasyo at gitling (-).",
   "creators.title": "Payouts ng mga creator",
-  "creators.lede": "{pct}% ng buwanang suporta ay hinahati ayon sa plays sa buwang iyon, at ang mga handog na direktang ibinigay sa isang awit ay ibinibigay nang buo, bawas lang ang mga bayarin. Kapag umabot na sa {min} o higit pa ang dapat mong matanggap, ipinapadala namin ito buwan-buwan sa PayPal o bank account (Stripe).",
+  "creators.lede": "{pct}% ng suportang ibinigay sa Gido Room ay hinahati ayon sa plays sa buwang iyon, at ang mga handog na direktang ibinigay sa isang awit ay ibinibigay nang buo, bawas lang ang mga bayarin. Kapag umabot na sa {min} o higit pa ang dapat mong matanggap, ipinapadala namin ito buwan-buwan sa PayPal o bank account (Stripe).",
   "creators.empty": "Wala pang payout ngayong buwan. Madaragdagan dito ang plays kapag may umawit ng isang awit nang 30 segundo o higit pa, at ang halaga kapag may dumating na suporta.",
   "creators.kpi.pool": "Royalty pool ng {month} (sa ngayon)",
   "creators.kpi.plays": "Plays ng {month}",
@@ -212,7 +212,7 @@
   "creators.none": "Wala pang mga creator.",
   "creators.needMethod": "Kailangang i-set up",
   "creators.how.title": "Paano gumagana ang payouts",
-  "creators.how.1": "Tuwing ika-1 ng buwan, hinahati ayon sa plays ang {pct}% ng buwanang suporta noong nakaraang buwan.",
+  "creators.how.1": "Tuwing ika-1 ng buwan, hinahati ayon sa plays ang {pct}% ng suporta noong nakaraang buwan (buwanan at isang beses).",
   "creators.how.2": "Agad na idinaragdag ang mga handog sa iyong balanse. Kung may nakakonektang bank account (Stripe), direkta itong idinedeposito.",
   "creators.how.3": "Ang balanseng {min} o higit pa ay ipinapadala sa iyong payout method; ang mas maliit ay inililipat sa susunod na buwan.",
   "creators.how.4": "Ang mga residente ng US ay makakatanggap ng 1099 tax form sa katapusan ng taon.",
@@ -675,5 +675,11 @@
   "support.cancel": "Maaari mong ihinto ang buwanang suporta kahit kailan.",
   "support.tax": "Hindi nonprofit na korporasyon ang Gido Room, kaya hindi tax-deductible ang suporta.",
   "set.needChurch": "Magagamit ang daloy ng pagsamba kapag nakasali ka na sa isang simbahan.",
-  "err.church.join": "Sumali muna sa isang simbahan."
+  "err.church.join": "Sumali muna sa isang simbahan.",
+  "gift.title": "Magbigay nang isang beses",
+  "gift.who": "Magbigay ng anumang halaga, isang beses lang. Hindi kailangang mag-sign in.",
+  "gift.custom": "Ibang halaga",
+  "gift.range": "Maglagay ng halaga mula {min} hanggang {max}.",
+  "gift.done": "Nagbigay ka ng {amount}. Salamat.",
+  "support.monthly": "Magbigay buwan-buwan"
 }

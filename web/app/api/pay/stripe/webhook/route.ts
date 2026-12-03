@@ -2,7 +2,7 @@ import type Stripe from 'stripe';
 import { config } from '@/lib/config';
 import { processingFee } from '@/lib/fees';
 import { stripe } from '@/lib/payments/stripe';
-import { recordSubscriptionPayment, recordTip } from '@/lib/payments/record';
+import { recordGift, recordSubscriptionPayment, recordTip } from '@/lib/payments/record';
 import { listSubscriptions, upsertSubscription } from '@/lib/store';
 import { fail, json } from '@/lib/http';
 
@@ -27,6 +27,9 @@ export async function POST(req: Request) {
           amountCents: s.amount_total ?? 0,
           settled: s.metadata.connected === '1', // destination charge: creator already has the money
         });
+      }
+      if (s.mode === 'payment' && s.metadata?.kind === 'gift' && s.payment_status === 'paid' && s.amount_total) {
+        await recordGift({ provider: 'stripe', externalId: String(s.payment_intent ?? s.id), amountCents: s.amount_total });
       }
       break;
     }

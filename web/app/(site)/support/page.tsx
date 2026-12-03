@@ -1,5 +1,6 @@
 // Gido Room is free. This page asks for support and says plainly where the money goes.
 import Link from 'next/link';
+import GiftPanel from '@/components/GiftPanel';
 import SubscribeButtons from '@/components/SubscribeButtons';
 import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { getI18n } from '@/lib/i18n/server';
@@ -34,6 +35,8 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
           <li>{t('pricing.share', { pct })}</li>
         </ul>
       </section>
+      <GiftPanel stripe={stripeEnabled()} paypalClientId={paypalEnabled() ? config.paypal.clientId! : null} />
+      <h2 className="support-h">{t('support.monthly')}</h2>
       <div className="plans">
         {TIERS.map(id => (
           <div key={id} className="panel">
