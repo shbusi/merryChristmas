@@ -63,7 +63,7 @@ export default async function ChannelPage({ params }: { params: Promise<{ id: st
             <ScheduleForm />
             <p className="note">{t('channel.scheduleHelp')}</p>
           </details>
-        ) : member ? <p className="note">{t('channel.needPlan')} <Link href="/pricing">{t('nav.pricing')} →</Link></p> : null}
+        ) : null}
       </section>
 
       <section className="panel">

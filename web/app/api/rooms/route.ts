@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const { t } = i18nForRequest(req);
   const user = userFromRequest(req);
   if (!user) return fail(t('err.auth.required'), 401);
-  if (!canHost(user)) return fail(t('err.auth.churchPlan'), 402);
+  if (!canHost(user)) return fail(t('err.live.forbidden'), 403);
   const b = await body<{ title: string; visibility: string; sessionId: string }>(req);
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!b.sessionId || !canControl(b.sessionId, token)) return fail(t('err.live.forbidden'), 403);

@@ -44,8 +44,8 @@ export async function createSubscriptionCheckout(plan: 'personal' | 'church', ow
     customer_email: email,
     metadata: { kind: 'subscription', plan, ...owner },
     subscription_data: { metadata: { plan, ...owner } },
-    success_url: `${config.appUrl}/pricing?sub=success`,
-    cancel_url: `${config.appUrl}/pricing?sub=cancel`,
+    success_url: `${config.appUrl}/support?sub=success`,
+    cancel_url: `${config.appUrl}/support?sub=cancel`,
   });
 }
 

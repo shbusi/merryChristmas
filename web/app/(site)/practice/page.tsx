@@ -1,7 +1,7 @@
 // Practice record: streak, minutes this month, and how each song's pitch accuracy is improving.
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { currentUser, hasPlus } from '@/lib/auth';
+import { currentUser } from '@/lib/auth';
 import { getI18n } from '@/lib/i18n/server';
 import { summarize } from '@/lib/practice';
 import { getSong, practiceOf } from '@/lib/store';
@@ -15,7 +15,6 @@ export default async function PracticePage() {
   if (!user) redirect('/signin?next=/practice');
   const { t, locale } = await getI18n();
   const s = summarize(practiceOf(user.id), new Date().toISOString().slice(0, 10));
-  const plus = hasPlus(user);
   const min = (sec: number) => Math.round(sec / 60);
   const peak = Math.max(60, ...s.last14.map(d => d.seconds));
   const songs = s.songs.map(x => ({ ...x, song: getSong(x.songId) })).filter(x => x.song);
@@ -23,7 +22,6 @@ export default async function PracticePage() {
     <>
       <div className="page-head">
         <div className="stack">
-          <span className="eyebrow gold">Plus</span>
           <h1>{t('prac.title')}</h1>
           <p className="lede">{t('prac.lede')}</p>
         </div>
@@ -34,13 +32,7 @@ export default async function PracticePage() {
         <div className="stat"><b className="num">{min(s.lastMonthSec)}</b><span>{t('prac.lastMonth')}</span></div>
         <div className="stat"><b className="num">{s.days}</b><span>{t('prac.days')}</span></div>
       </div>
-      {s.days === 0 ? <p className="banner">{t('prac.none')} <Link href="/">{t('nav.sing')} →</Link></p> : !plus ? (
-        <section className="panel">
-          <h2>{t('prac.locked.title')}</h2>
-          <p className="note">{t('prac.locked.body', { n: songs.length })}</p>
-          <div><Link className="btn primary" href="/pricing">{t('prac.locked.cta')}</Link></div>
-        </section>
-      ) : (
+      {s.days === 0 ? <p className="banner">{t('prac.none')} <Link href="/">{t('nav.sing')} →</Link></p> : (
         <>
           <section className="panel">
             <h2>{t('prac.last14')}</h2>

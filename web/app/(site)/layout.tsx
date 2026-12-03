@@ -23,7 +23,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <div className="wrap foot-in">
           <span className="brand"><Mark />{t('brand')}</span>
           <span className="note">{t('meta.description')}</span>
-          <span className="foot-links"><Link href="/pricing">{t('nav.pricing')}</Link><Link href="/studio">{t('nav.studio')}</Link><Link href="/creators">{t('nav.creators')}</Link></span>
+          <span className="foot-links"><Link href="/support">{t('nav.pricing')}</Link><Link href="/studio">{t('nav.studio')}</Link><Link href="/creators">{t('nav.creators')}</Link></span>
         </div>
       </footer>
       <TabBar signedIn={!!user} />

@@ -10,8 +10,8 @@ export async function POST(req: Request) {
   const { t } = i18nForRequest(req);
   const user = userFromRequest(req);
   if (!user) return fail(t('err.auth.required'), 401);
-  if (!user.churchId) return fail(t('err.church.needed'), 409);
-  if (!canHost(user)) return fail(t('err.auth.churchPlan'), 402);
+  if (!user.churchId) return fail(t('err.church.join'), 409);
+  if (!canHost(user)) return fail(t('err.live.forbidden'), 403);
   const b = await body<{ title: string; visibility: string; scheduledAt: string }>(req);
   const { title, visibility } = roomFields(b);
   if (!title) return fail(t('err.room.title'));

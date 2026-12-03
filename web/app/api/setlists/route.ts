@@ -17,8 +17,8 @@ export async function POST(req: Request) {
   const { t } = i18nForRequest(req);
   const u = userFromRequest(req);
   if (!u) return fail(t('err.auth.required'), 401);
-  if (!u.churchId) return fail(t('err.church.needed'), 409);
-  if (!hasChurchTools(u)) return fail(t('err.auth.churchPlan'), 402);
+  if (!u.churchId) return fail(t('set.needChurch'), 409);
+  if (!hasChurchTools(u)) return fail(t('set.needChurch'), 403);
   const b = await body<{ title: string; date: string; items: unknown }>(req);
   const title = String(b.title ?? '').trim().slice(0, 80);
   if (!title) return fail(t('err.set.title'));

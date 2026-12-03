@@ -332,11 +332,9 @@ export default function Player({ song, host, my }: Props & { host: { signedIn: b
           <b className="num">{key > 0 ? `+${key}` : key}</b>
           <button onClick={() => changeKey(key + 1)} disabled={busy || key >= maxKey} aria-label={t('player.keyUp')}>♯</button>
         </div>
-        {my && host.signedIn && (my.plus
-          ? savedKey === key
-            ? <button className="mykey on" onClick={() => saveMyKey(null)} aria-pressed="true" title={t('mykey.clear')}>★ {t('mykey.saved')}</button>
-            : <button className="mykey" onClick={() => saveMyKey(key)} aria-pressed="false">☆ {t('mykey.save')}</button>
-          : <a className="btn mykey" href="/pricing" title={t('mykey.plusHint')}>☆ {t('mykey.save')} · Plus</a>)}
+        {my && host.signedIn && (savedKey === key
+          ? <button className="mykey on" onClick={() => saveMyKey(null)} aria-pressed="true" title={t('mykey.clear')}>★ {t('mykey.saved')}</button>
+          : <button className="mykey" onClick={() => saveMyKey(key)} aria-pressed="false">☆ {t('mykey.save')}</button>)}
         {song.hasGuide && (
           <label className="mini vol">{t('practice.guideVol')}
             <input type="range" min={0} max={1} step={0.05} value={guideVol} onChange={e => { const v = Number(e.target.value); setGuideVol(v); savePractice({ guideVol: v }) }} aria-label={t('practice.guideVol')} />

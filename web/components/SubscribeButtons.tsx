@@ -7,7 +7,7 @@ type Props = { plan: 'personal' | 'church'; stripe: boolean; paypalClientId: str
 
 export default function SubscribeButtons(props: Props) {
   const { t } = useI18n();
-  if (props.gate === 'signin') return <a className="btn primary" href="/signin?next=/pricing">{t('auth.signinToSubscribe')}</a>;
+  if (props.gate === 'signin') return <a className="btn primary" href="/signin?next=/support">{t('auth.signinToSubscribe')}</a>;
   if (props.gate === 'church') return <div className="stack" style={{ gap: 6 }}><p className="note">{t('account.church.needed')}</p><a className="btn primary" href="/account">{t('account.church.createBtn')}</a></div>;
   return <Buttons {...props} />;
 }

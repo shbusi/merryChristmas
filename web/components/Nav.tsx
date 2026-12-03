@@ -8,7 +8,7 @@ const LINKS = [
   ['/', 'nav.sing', IconMic],
   ['/studio', 'nav.studio', IconUpload],
   ['/creators', 'nav.creators', IconCoins],
-  ['/pricing', 'nav.pricing', IconStar],
+  ['/support', 'nav.pricing', IconStar],
 ] as const;
 const isOn = (href: string, path: string) => (href === '/' ? path === '/' || path.startsWith('/sing') || path.startsWith('/watch') || path.startsWith('/c/') : path.startsWith(href));
 

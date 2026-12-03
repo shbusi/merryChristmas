@@ -119,7 +119,7 @@ export default function SetlistEditor({ id, initial, catalog, canEdit }: { id: s
           </label>
           <div><button type="button" className="ghost" onClick={async () => { if (confirm(t('set.deleteConfirm'))) { await fetch(`/api/setlists/${id}`, { method: 'DELETE' }); router.push('/setlists') } }}>{t('set.delete')}</button></div>
         </div>
-      ) : <p className="note">{t('set.readOnly')} <Link href="/pricing">{t('nav.pricing')} →</Link></p>}
+      ) : null}
     </div>
   );
 }

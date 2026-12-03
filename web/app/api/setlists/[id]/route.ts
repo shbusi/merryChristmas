@@ -10,7 +10,7 @@ function guard(req: Request, id: string, write: boolean) {
   if (!u) return { err: fail(t('err.auth.required'), 401) };
   const s = getSetlist(id);
   if (!s || s.churchId !== u.churchId) return { err: fail(t('err.set.notFound'), 404) }; // other churches' orders don't exist for you
-  if (write && !hasChurchTools(u)) return { err: fail(t('err.auth.churchPlan'), 402) };
+  if (write && !hasChurchTools(u)) return { err: fail(t('set.needChurch'), 403) };
   return { s, t };
 }
 

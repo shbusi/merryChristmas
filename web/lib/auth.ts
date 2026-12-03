@@ -67,17 +67,11 @@ const adminEmails = () => (process.env.ADMIN_EMAILS ?? '').split(',').map(s => s
 export const isAdminUser = (u: User | null) => !!u && adminEmails().includes(u.email);
 export const demoMode = () => process.env.NODE_ENV !== 'production' || process.env.DEMO_MODE === '1';
 
-/** Church plan is what unlocks hosting rooms on our platform and relayed streaming. */
-export function hasChurchPlan(u: User | null): boolean {
-  if (!u?.churchId || !getChurch(u.churchId)) return false;
-  return activeSubscriptionsFor('church', u.churchId).some(s => s.plan === 'church');
-}
-export const canHost = (u: User | null) => !!u && !u.banned && (hasChurchPlan(u) || demoMode());
-
-/** Subscriber benefits (my keys, practice records): a personal plan, or membership of a church on the Church plan. */
-export const hasPlus = (u: User | null) => !!u && (demoMode() || hasChurchPlan(u) || activeSubscriptionsFor('user', u.id).length > 0);
-/** Church tools (worship orders): the church must be on the Church plan. */
-export const hasChurchTools = (u: User | null) => !!u && !!u.churchId && (demoMode() || hasChurchPlan(u));
+// Gido Room is a free ministry: nothing is locked behind a plan. Monthly support (lib/payments) changes nothing here.
+/** Opening live rooms and relayed streaming: any signed-in member in good standing. */
+export const canHost = (u: User | null) => !!u && !u.banned;
+/** Church tools (worship orders): belonging to a church is enough. */
+export const hasChurchTools = (u: User | null) => !!u && !!u.churchId && !!getChurch(u.churchId);
 
 /** Who a new subscription belongs to: church plans → my church, personal → me. null = need a church first. */
 export function subscriptionOwner(u: User, plan: 'personal' | 'church'): { ownerType: 'user' | 'church'; ownerId: string } | null {

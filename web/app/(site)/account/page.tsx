@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChurchForms, CopyLine, ProfileForm, SignOutButton } from '@/components/AccountForms';
-import { canHost, currentUser, hasChurchPlan, isAdminUser } from '@/lib/auth';
+import { currentUser, isAdminUser } from '@/lib/auth';
 import { config } from '@/lib/config';
 import { getI18n } from '@/lib/i18n/server';
 import { activeSubscriptionsFor, getChurch, getCreator } from '@/lib/store';
@@ -52,17 +52,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               </div>
             )}
             <p><Link href={`/c/${church.id}`}>{t('account.church.channel')} →</Link></p>
-            <p className="note">{hasChurchPlan(user) ? t('account.church.planOn') : <>{t('account.church.planOff')} <Link href="/pricing">{t('nav.pricing')} →</Link></>}</p>
           </>
         ) : <ChurchForms joinCode={join} />}
       </section>
 
       <section className="panel">
         <h2>{t('account.subs')}</h2>
-        {subs.length === 0 ? <p className="note">{t('account.subs.none')} <Link href="/pricing">{t('nav.pricing')} →</Link></p> : (
+        {subs.length === 0 ? <p className="note">{t('account.subs.none')} <Link href="/support">{t('nav.pricing')} →</Link></p> : (
           <ul className="feat">{subs.map(s => <li key={s.id}>{t(`pricing.${s.plan}.name`)} · {s.provider}{s.externalId.startsWith('demo_') ? ` (${t('common.demo')})` : ''}</li>)}</ul>
         )}
-        <p className="note">{canHost(user) ? t('account.canHost') : t('account.cannotHost')}</p>
       </section>
     </>
   );

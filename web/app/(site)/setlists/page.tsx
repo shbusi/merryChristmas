@@ -24,10 +24,9 @@ export default async function SetlistsPage() {
           <p className="lede">{t('set.lede')}</p>
         </div>
       </div>
-      {!church ? <p className="banner">{t('err.church.needed')} <Link href="/account">{t('account.title')} →</Link></p> : (
+      {!church ? <p className="banner">{t('set.needChurch')} <Link href="/account">{t('account.title')} →</Link></p> : (
         <>
-          {can ? <section className="panel"><h2>{t('set.new')}</h2><NewSetlist /></section>
-            : <p className="banner">{t('set.needPlan')} <Link href="/pricing">{t('nav.pricing')} →</Link></p>}
+          {can && <section className="panel"><h2>{t('set.new')}</h2><NewSetlist /></section>}
           <section className="panel">
             <h2>{t('set.list')}</h2>
             {lists.length === 0 ? <p className="note">{t('set.none')}</p> : (

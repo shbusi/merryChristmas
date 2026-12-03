@@ -80,7 +80,6 @@ export default function LivePanel(props: Props) {
       <summary><b>{t('live.title')}</b> <span className="note">{t('live.summary')}</span></summary>
       <div className="stack" style={{ marginTop: 12, gap: 20 }}>
         {!props.host.signedIn && <p className="banner">{t('auth.neededLive')} <a href={`/signin?next=${encodeURIComponent(`/sing/${song.id}`)}`}>{t('auth.signin')}</a></p>}
-        {props.host.signedIn && !props.host.canHost && <p className="banner">{t('auth.churchPlanLive')} <a href="/pricing">{t('nav.pricing')} →</a></p>}
         <ObsSection {...props} sess={sess} />
         <StreamSection {...props} sess={sess} />
       </div>

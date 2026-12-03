@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!url) return fail(t('err.relay.noUrl'), 503);
   const user = userFromRequest(req);
   if (!user) return fail(t('err.auth.required'), 401);
-  if (!canHost(user)) return fail(t('err.auth.churchPlan'), 402);
+  if (!canHost(user)) return fail(t('err.live.forbidden'), 403);
   const { roomId } = await body<{ roomId: string }>(req);
   let room: string | undefined;
   if (roomId) {

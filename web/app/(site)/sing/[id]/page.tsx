@@ -9,7 +9,7 @@ import { config, paypalEnabled, stripeEnabled } from '@/lib/config';
 import { creatorLabel } from '@/lib/display';
 import { getI18n } from '@/lib/i18n/server';
 import { SetlistBar } from '@/components/SetlistEditor';
-import { canHost, currentUser, hasPlus, isAdminUser } from '@/lib/auth';
+import { canHost, currentUser, isAdminUser } from '@/lib/auth';
 import { getCreator, getSetlist, getSong } from '@/lib/store';
 import { titleIn } from '@/lib/tracks';
 
@@ -29,7 +29,7 @@ export default async function SingPage({ params, searchParams }: { params: Promi
   const run = setlist && setlist.churchId === user!.churchId ? setlist : undefined;
   const runItems = (run?.items ?? []).map(it => ({ it, s: getSong(it.songId) })).filter(x => x.s?.status === 'ready').map(x => ({ songId: x.it.songId, key: x.it.key, title: titleIn(x.s!, locale) }));
   const runIdx = (() => { const n = Number(setI); return Number.isInteger(n) && runItems[n]?.songId === song.id ? n : runItems.findIndex(x => x.songId === song.id) })();
-  const plus = hasPlus(user);
+  const plus = !!user;
   const links = (song.links ?? []).map(l => {
     const a = withAffiliate(l.url, process.env.AFFILIATE_AMAZON_TAG);
     return { id: l.id, kind: l.kind, title: l.title, url: a.url, host: hostOf(l.url), paid: a.affiliate || !!l.sponsored };

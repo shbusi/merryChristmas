@@ -1,5 +1,5 @@
-// Remember my key for a song (subscriber benefit).
-import { hasPlus, userFromRequest } from '@/lib/auth';
+// Remember my key for a song.
+import { userFromRequest } from '@/lib/auth';
 import { i18nForRequest } from '@/lib/i18n/server';
 import { getSong, setUserKey } from '@/lib/store';
 import { body, fail, json } from '@/lib/http';
@@ -8,7 +8,6 @@ export async function PUT(req: Request) {
   const { t } = i18nForRequest(req);
   const u = userFromRequest(req);
   if (!u) return fail(t('err.auth.required'), 401);
-  if (!hasPlus(u)) return fail(t('err.plus.required'), 402);
   const b = await body<{ songId: string; key: number | null }>(req);
   const song = getSong(String(b.songId ?? ''));
   if (!song) return fail(t('err.songNotFound'), 404);
