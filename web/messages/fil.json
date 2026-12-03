@@ -674,5 +674,6 @@
   "support.tip": "Para direktang magbigay sa gumawa ng isang awit, gamitin ang button ng handog sa screen ng awit na iyon.",
   "support.cancel": "Maaari mong ihinto ang buwanang suporta kahit kailan.",
   "support.tax": "Hindi nonprofit na korporasyon ang Gido Room, kaya hindi tax-deductible ang suporta.",
-  "set.needChurch": "Magagamit ang daloy ng pagsamba kapag nakasali ka na sa isang simbahan."
+  "set.needChurch": "Magagamit ang daloy ng pagsamba kapag nakasali ka na sa isang simbahan.",
+  "err.church.join": "Sumali muna sa isang simbahan."
 }

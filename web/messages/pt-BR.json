@@ -674,5 +674,6 @@
   "support.tip": "Para ofertar diretamente a quem fez uma música, use o botão de oferta na tela dessa música.",
   "support.cancel": "Você pode encerrar o apoio mensal quando quiser.",
   "support.tax": "O Gido Room não é uma organização sem fins lucrativos, por isso o apoio não é dedutível do imposto.",
-  "set.needChurch": "Para usar a ordem do culto, primeiro entre em uma igreja."
+  "set.needChurch": "Para usar a ordem do culto, primeiro entre em uma igreja.",
+  "err.church.join": "Primeiro, entre em uma igreja."
 }

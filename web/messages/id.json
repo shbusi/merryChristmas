@@ -674,5 +674,6 @@
   "support.tip": "Untuk mendukung langsung pembuat sebuah lagu, gunakan tombol dukungan di layar lagu tersebut.",
   "support.cancel": "Dukungan bulanan dapat dihentikan kapan saja.",
   "support.tax": "Gido Room bukan badan nirlaba, sehingga dukungan tidak dapat menjadi pengurang pajak.",
-  "set.needChurch": "Susunan ibadah dapat digunakan setelah Anda bergabung dengan gereja."
+  "set.needChurch": "Susunan ibadah dapat digunakan setelah Anda bergabung dengan gereja.",
+  "err.church.join": "Bergabunglah dengan gereja terlebih dahulu."
 }

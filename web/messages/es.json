@@ -674,5 +674,6 @@
   "support.tip": "Para dar directamente a quien hizo una canción, usa el botón de ofrenda en la pantalla de esa canción.",
   "support.cancel": "Puedes dejar el apoyo mensual cuando quieras.",
   "support.tax": "Gido Room no es una organización sin fines de lucro, por lo que el apoyo no es deducible de impuestos.",
-  "set.needChurch": "Para usar el orden del culto, primero únete a una iglesia."
+  "set.needChurch": "Para usar el orden del culto, primero únete a una iglesia.",
+  "err.church.join": "Primero únete a una iglesia."
 }

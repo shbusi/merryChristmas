@@ -674,5 +674,6 @@
   "support.tip": "Để ủng hộ trực tiếp người đã làm một bài hát, hãy dùng nút ủng hộ trên màn hình bài hát đó.",
   "support.cancel": "Bạn có thể ngừng ủng hộ hằng tháng bất cứ lúc nào.",
   "support.tax": "Gido Room không phải là tổ chức phi lợi nhuận nên tiền ủng hộ không được khấu trừ thuế.",
-  "set.needChurch": "Bạn cần tham gia một hội thánh để dùng trình tự thờ phượng."
+  "set.needChurch": "Bạn cần tham gia một hội thánh để dùng trình tự thờ phượng.",
+  "err.church.join": "Trước tiên hãy tham gia một hội thánh."
 }

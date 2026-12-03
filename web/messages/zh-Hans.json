@@ -674,5 +674,6 @@
   "support.tip": "想直接支持某首歌的制作者，请使用该歌曲页面上的支持按钮。",
   "support.cancel": "每月支持随时都可以停止。",
   "support.tax": "Gido Room 不是非营利法人，因此支持款不能抵税。",
-  "set.needChurch": "加入教会后才能使用敬拜流程。"
+  "set.needChurch": "加入教会后才能使用敬拜流程。",
+  "err.church.join": "请先加入教会。"
 }
